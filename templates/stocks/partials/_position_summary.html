@@ -1,0 +1,73 @@
+{% load stock_filters %}
+<!-- Position Summary Card -->
+<div class="card position-card">
+    <div class="card-header">
+        <h2 class="card-title-sm mb-0">Position Summary</h2>
+    </div>
+    <div class="card-body">
+        <div class="position-row">
+            <span class="position-label">Quantity</span>
+            <span class="position-value tabnum">{{ stock.total_quantity|format_number }}</span>
+        </div>
+        <div class="position-row">
+            <span class="position-label">Avg Cost (WACC)</span>
+            <span class="position-value tabnum">{{ stock.wacc|currency }}</span>
+        </div>
+        <div class="position-row">
+            <span class="position-label">Total Cost</span>
+            <span class="position-value tabnum">{{ stock.total_cost|currency }}</span>
+        </div>
+        <hr>
+        <div class="position-row">
+            <span class="position-label">Current Price</span>
+            <span class="position-value tabnum">
+                {% if stock.latest_price %}
+                    {{ stock.latest_price|currency }}
+                {% else %}
+                    <span class="text-warning">No data</span>
+                {% endif %}
+            </span>
+        </div>
+        <div class="position-row">
+            <span class="position-label">Market Value</span>
+            <span class="position-value tabnum">{{ stock.market_value|currency }}</span>
+        </div>
+        <hr>
+        <div class="position-row">
+            <span class="position-label">Unrealized P/L</span>
+            <span class="position-value tabnum {{ stock.profit_loss|gain_loss_class }}">
+                {{ stock.profit_loss|currency }}
+                <small>({{ stock.profit_loss_percent|percent }})</small>
+            </span>
+        </div>
+        <div class="position-row">
+            <span class="position-label">Broker Fees</span>
+            <span class="position-value tabnum">{{ stock.total_broker_fees|currency }}</span>
+        </div>
+        <div class="position-row">
+            <span class="position-label">P/L (incl. fees)</span>
+            <span class="position-value tabnum {{ stock.profit_loss_with_fees|gain_loss_class }}">
+                {{ stock.profit_loss_with_fees|currency }}
+                <small>({{ stock.profit_loss_with_fees_percent|percent }})</small>
+            </span>
+        </div>
+
+        <!-- Last update info -->
+        <hr>
+        <div class="small text-secondary">
+            {% if stock.latest_price_date %}
+                <i class="fa-solid fa-clock me-1"></i>
+                Last price: {{ stock.latest_price_date }}
+            {% else %}
+                <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
+                No price data logged
+            {% endif %}
+        </div>
+        {% if not stock.latest_price or stock.latest_price_date != today %}
+        <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}"
+           class="btn btn-sm btn-outline-primary w-100 mt-2">
+            <i class="fa-solid fa-plus me-1"></i> Log Today's Price
+        </a>
+        {% endif %}
+    </div>
+</div>

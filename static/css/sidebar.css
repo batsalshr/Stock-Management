@@ -1,0 +1,221 @@
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SIDEBAR STYLES
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, transform 0.2s ease;
+    overflow: hidden;
+}
+
+/* ── Header ────────────────────────────────────────────────────────── */
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    min-height: var(--topbar-height);
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 16px;
+    white-space: nowrap;
+}
+
+.sidebar-logo i {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.sidebar-toggle {
+    background: none;
+    border: none;
+    color: var(--text-sec);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+.sidebar-toggle:hover {
+    background: var(--bg);
+}
+
+/* ── Navigation Items ──────────────────────────────────────────────── */
+.sidebar-nav {
+    flex: 1;
+    padding: var(--sp-1) 0;
+    overflow-y: auto;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    color: var(--text-sec);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.sidebar-item:hover {
+    color: var(--text);
+    background: var(--bg);
+}
+
+.sidebar-item.active {
+    color: var(--primary);
+    background: var(--primary-light);
+}
+
+.sidebar-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 3px 3px 0;
+}
+
+.sidebar-item i {
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+    font-size: 15px;
+}
+
+/* ── Alert Badge ───────────────────────────────────────────────────── */
+.sidebar-badge {
+    background: var(--danger);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-left: auto;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────── */
+.sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: var(--sp-1) 0;
+}
+
+/* ── Collapsed State ───────────────────────────────────────────────── */
+.sidebar.collapsed {
+    width: var(--sidebar-collapsed);
+}
+
+.sidebar.collapsed .sidebar-logo-text,
+.sidebar.collapsed .sidebar-item span,
+.sidebar.collapsed .sidebar-badge {
+    display: none;
+}
+
+.sidebar.collapsed + .main-content {
+    margin-left: var(--sidebar-collapsed);
+}
+
+/* ── Mobile: hidden by default ─────────────────────────────────────── */
+@media (max-width: 991.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar.show {
+        transform: translateX(0);
+        box-shadow: 4px 0 16px rgba(0,0,0,0.1);
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+    }
+}
+
+/* ── Mobile Bottom Nav ─────────────────────────────────────────────── */
+.mobile-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 4px 0;
+    z-index: 200;
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.05);
+}
+
+.mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--text-sec);
+    text-decoration: none;
+    font-size: 10px;
+    padding: 4px 8px;
+    position: relative;
+}
+
+.mobile-nav-item i {
+    font-size: 18px;
+}
+
+.mobile-nav-item.active {
+    color: var(--primary);
+}
+
+.mobile-nav-add {
+    background: var(--primary);
+    color: white !important;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -16px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+.mobile-nav-add i {
+    font-size: 20px;
+}
+
+.mobile-badge {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    background: var(--danger);
+    color: white;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 0 4px;
+    border-radius: 8px;
+    min-width: 14px;
+    text-align: center;
+}

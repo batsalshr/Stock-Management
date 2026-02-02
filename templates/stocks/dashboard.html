@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+{% load stock_filters %}
+{% load humanize %}
+
+{% block title %}Dashboard — Stock Portfolio{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/dashboard.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- KPI Summary Cards -->
+{% include "stocks/partials/_kpi_cards.html" %}
+
+<!-- Allocation + Top Movers row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        {% include "stocks/partials/_allocation_chart.html" %}
+    </div>
+    <div class="col-lg-7">
+        {% include "stocks/partials/_top_movers.html" %}
+    </div>
+</div>
+
+<!-- Portfolio Table -->
+{% include "stocks/partials/_portfolio_table.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- CDN: Chart.js for donut chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+<script>
+    // Pass allocation data to JS
+    const allocationData = {{ allocation_json|safe }};
+    if (typeof initAllocationChart === 'function') {
+        initAllocationChart(allocationData);
+    }
+</script>
+{% endblock %}

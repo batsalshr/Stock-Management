@@ -1,0 +1,44 @@
+{% load stock_filters %}
+<!-- Top Movers -->
+<div class="card h-100">
+    <div class="card-header">
+        <h2 class="card-title-sm">Top Movers</h2>
+    </div>
+    <div class="card-body p-0">
+        {% if movers %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Stock</th>
+                        <th class="text-end">Change</th>
+                        <th class="text-end">%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in movers %}
+                    <tr class="cursor-pointer" onclick="location.href='{% url 'stocks:stock_detail' m.stock.pk %}'">
+                        <td>
+                            <strong>{{ m.stock.symbol }}</strong>
+                            <span class="text-secondary ms-1 d-none d-md-inline">{{ m.stock.name }}</span>
+                        </td>
+                        <td class="text-end {{ m.change|gain_loss_class }} tabnum">
+                            {% if m.change >= 0 %}+{% endif %}{{ m.change|floatformat:2 }}
+                        </td>
+                        <td class="text-end {{ m.change_pct|gain_loss_class }} tabnum">
+                            <i class="{{ m.change_pct|gain_loss_icon }} me-1" style="font-size: 0.7rem;"></i>
+                            {{ m.change_pct|percent }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state text-center py-4">
+            <i class="fa-solid fa-chart-line text-secondary mb-2" style="font-size: 2rem;"></i>
+            <p class="text-secondary mb-0">Need at least 2 days of price data</p>
+        </div>
+        {% endif %}
+    </div>
+</div>

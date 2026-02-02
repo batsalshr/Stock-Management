@@ -1,0 +1,40 @@
+"""
+URL patterns for the stocks app.
+All routes are login-required (enforced in views).
+"""
+from django.urls import path
+from . import views
+
+app_name = 'stocks'
+
+urlpatterns = [
+    # ── Dashboard ──
+    path('', views.dashboard, name='dashboard'),
+
+    # ── Stock CRUD ──
+    path('stock/add/', views.stock_add, name='stock_add'),
+    path('stock/<int:pk>/', views.stock_detail, name='stock_detail'),
+    path('stock/<int:pk>/edit/', views.stock_edit, name='stock_edit'),
+    path('stock/<int:pk>/delete/', views.stock_delete, name='stock_delete'),
+
+    # ── Daily Price ──
+    path('daily-price/add/', views.daily_price_add, name='daily_price_add'),
+    path('daily-price/<int:pk>/edit/', views.daily_price_edit, name='daily_price_edit'),
+    path('daily-price/<int:pk>/delete/', views.daily_price_delete, name='daily_price_delete'),
+
+    # ── Broker Payments ──
+    path('broker-payments/', views.broker_payment_list, name='broker_payment_list'),
+    path('broker-payments/add/', views.broker_payment_add, name='broker_payment_add'),
+    path('broker-payments/<int:pk>/edit/', views.broker_payment_edit, name='broker_payment_edit'),
+    path('broker-payments/<int:pk>/delete/', views.broker_payment_delete, name='broker_payment_delete'),
+
+    # ── Watchlist ──
+    path('watchlist/', views.watchlist, name='watchlist'),
+
+    # ── Alerts & Reminders ──
+    path('alerts/', views.alerts, name='alerts'),
+
+    # ── API endpoints (JSON for charts) ──
+    path('api/stock/<int:pk>/chart/', views.stock_chart_data, name='stock_chart_data'),
+    path('api/portfolio/summary/', views.portfolio_summary_api, name='portfolio_summary_api'),
+]

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load stock_filters %}
+
+{% block title %}Watchlist{% endblock %}
+{% block page_title %}Watchlist{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-secondary mb-0">Stocks you're watching but haven't bought yet.</p>
+    <a href="{% url 'stocks:stock_add' %}" class="btn btn-sm btn-primary">
+        <i class="fa-solid fa-plus me-1"></i> Add to Watchlist
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if stocks %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Stock</th>
+                        <th class="text-end">Current Price</th>
+                        <th class="text-end">Last Update</th>
+                        <th>Notes</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stock in stocks %}
+                    <tr>
+                        <td>
+                            <strong>{{ stock.symbol }}</strong>
+                            <div class="text-secondary small">{{ stock.name }}</div>
+                        </td>
+                        <td class="text-end tabnum">
+                            {% if stock.latest_price %}
+                                {{ stock.latest_price|currency }}
+                            {% else %}
+                                <span class="text-secondary">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end small text-secondary">
+                            {{ stock.latest_price_date|default:"No data" }}
+                        </td>
+                        <td class="text-secondary small">{{ stock.notes|truncatechars:40 }}</td>
+                        <td class="text-center">
+                            <a href="{% url 'stocks:stock_detail' stock.pk %}" class="btn btn-sm btn-link p-0 me-2"
+                               title="View">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                            <a href="{% url 'stocks:stock_edit' stock.pk %}" class="btn btn-sm btn-link p-0 me-2"
+                               title="Edit">
+                                <i class="fa-solid fa-pen"></i>
+                            </a>
+                            <a href="{% url 'stocks:stock_delete' stock.pk %}" class="btn btn-sm btn-link p-0 text-danger"
+                               title="Remove">
+                                <i class="fa-solid fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state text-center py-5">
+            <i class="fa-solid fa-eye mb-3" style="font-size: 3rem; color: var(--border);"></i>
+            <h3>Watchlist is empty</h3>
+            <p class="text-secondary">Add stocks you're interested in to keep an eye on them.</p>
+            <a href="{% url 'stocks:stock_add' %}" class="btn btn-primary">
+                <i class="fa-solid fa-plus me-1"></i> Add Stock to Watch
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load stock_filters %}
+{% load static %}
+
+{% block title %}{{ stock.symbol }} — Stock Detail{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/stock_detail.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block page_title %}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb + header -->
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{% url 'stocks:dashboard' %}">Portfolio</a></li>
+                <li class="breadcrumb-item active">{{ stock.symbol }}</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">
+            {{ stock.name }}
+            <span class="text-secondary">({{ stock.symbol }})</span>
+            <span class="badge {{ stock.stock_type|stock_type_badge }} ms-2">{{ stock.get_stock_type_display }}</span>
+        </h1>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}" class="btn btn-sm btn-primary">
+            <i class="fa-solid fa-chart-bar me-1"></i> Log Price
+        </a>
+        <a href="{% url 'stocks:stock_edit' stock.pk %}" class="btn btn-sm btn-outline-primary">
+            <i class="fa-solid fa-pen me-1"></i> Edit
+        </a>
+    </div>
+</div>
+
+<!-- Main layout: chart + position summary -->
+<div class="row g-4 mb-4">
+    <!-- Left: Chart -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="card-title-sm mb-0">Price Chart</h2>
+                <!-- Time range controls -->
+                <div class="btn-group btn-group-sm" id="chartRange">
+                    <button class="btn btn-outline-secondary" data-range="1M">1M</button>
+                    <button class="btn btn-outline-secondary" data-range="3M">3M</button>
+                    <button class="btn btn-outline-secondary" data-range="6M">6M</button>
+                    <button class="btn btn-outline-secondary" data-range="1Y">1Y</button>
+                    <button class="btn btn-outline-secondary active" data-range="ALL">All</button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="candlestickChart" style="height: 400px;"></div>
+                <!-- Chart toggles -->
+                <div class="chart-controls p-2 border-top d-flex gap-3 flex-wrap">
+                    <label class="form-check form-check-inline mb-0">
+                        <input type="checkbox" class="form-check-input" id="toggleEMA5" checked>
+                        <span class="form-check-label small">EMA 5</span>
+                    </label>
+                    <label class="form-check form-check-inline mb-0">
+                        <input type="checkbox" class="form-check-input" id="toggleEMA20" checked>
+                        <span class="form-check-label small">EMA 20</span>
+                    </label>
+                    <label class="form-check form-check-inline mb-0">
+                        <input type="checkbox" class="form-check-input" id="toggleVolume" checked>
+                        <span class="form-check-label small">Volume</span>
+                    </label>
+                    <label class="form-check form-check-inline mb-0">
+                        <input type="checkbox" class="form-check-input" id="toggleMarkers" checked>
+                        <span class="form-check-label small">Buy Markers</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Position summary -->
+    <div class="col-lg-4">
+        {% include "stocks/partials/_position_summary.html" %}
+    </div>
+</div>
+
+<!-- Tabs: Daily Prices / Buy History / Fees / Notes -->
+<div class="card">
+    <div class="card-header p-0">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'daily_prices' %}active{% endif %}"
+                   data-bs-toggle="tab" href="#tabDailyPrices">
+                    <i class="fa-solid fa-chart-bar me-1"></i> Daily Prices
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'buy_history' %}active{% endif %}"
+                   data-bs-toggle="tab" href="#tabBuyHistory">
+                    <i class="fa-solid fa-receipt me-1"></i> Buy History
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'fees' %}active{% endif %}"
+                   data-bs-toggle="tab" href="#tabFees">
+                    <i class="fa-solid fa-file-invoice-dollar me-1"></i> Fees
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'notes' %}active{% endif %}"
+                   data-bs-toggle="tab" href="#tabNotes">
+                    <i class="fa-solid fa-sticky-note me-1"></i> Notes
+                </a>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body tab-content">
+        <!-- Daily Prices tab -->
+        <div class="tab-pane fade {% if active_tab == 'daily_prices' %}show active{% endif %}" id="tabDailyPrices">
+            {% include "stocks/partials/_daily_prices_tab.html" %}
+        </div>
+
+        <!-- Buy History tab -->
+        <div class="tab-pane fade {% if active_tab == 'buy_history' %}show active{% endif %}" id="tabBuyHistory">
+            {% include "stocks/partials/_buy_history_tab.html" %}
+        </div>
+
+        <!-- Fees tab -->
+        <div class="tab-pane fade {% if active_tab == 'fees' %}show active{% endif %}" id="tabFees">
+            {% include "stocks/partials/_fees_tab.html" %}
+        </div>
+
+        <!-- Notes tab -->
+        <div class="tab-pane fade {% if active_tab == 'notes' %}show active{% endif %}" id="tabNotes">
+            {% include "stocks/partials/_notes_tab.html" %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- CDN: Lightweight Charts (TradingView) -->
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="{% static 'js/candlestick.js' %}"></script>
+<script>
+    // Initialize chart with stock data URL
+    const chartDataUrl = "{% url 'stocks:stock_chart_data' stock.pk %}";
+    if (typeof initCandlestickChart === 'function') {
+        initCandlestickChart(chartDataUrl);
+    }
+</script>
+{% endblock %}

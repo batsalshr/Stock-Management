@@ -1,0 +1,398 @@
+"""
+Views for the stocks app.
+ALL queries are filtered by request.user for data isolation.
+"""
+import json
+from decimal import Decimal
+from datetime import date
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth import login
+from django.contrib import messages
+from django.http import JsonResponse, Http404
+from django.db.models import Q
+
+from .models import Stock, Transaction, DailyPrice, BrokerPayment, StockNote
+from .forms import (
+    StockForm, TransactionForm, DailyPriceForm,
+    BrokerPaymentForm, StockNoteForm,
+)
+from .utils import (
+    get_portfolio_summary, get_allocation_data, get_top_movers,
+    get_missing_price_stocks, calculate_ema, get_broker_payment_insights,
+)
+
+
+# ── Helper: get object owned by current user or 404 ───────────────────
+def get_user_stock_or_404(request, pk):
+    """Get a stock that belongs to the current user, or raise 404."""
+    return get_object_or_404(Stock, pk=pk, user=request.user)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# REGISTRATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+def register(request):
+    """Create a new user account and log them in immediately."""
+    if request.user.is_authenticated:
+        return redirect('stocks:dashboard')
+
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f'Welcome, {user.username}! Your account is ready.')
+            return redirect('stocks:dashboard')
+    else:
+        form = UserCreationForm()
+
+    return render(request, 'registration/register.html', {'form': form})
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DASHBOARD
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def dashboard(request):
+    type_filter = request.GET.get('type', 'ALL')
+    search_query = request.GET.get('q', '')
+
+    # Only this user's stocks, exclude watchlist from portfolio
+    stocks = Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
+
+    if type_filter in ('IPO', 'BOUGHT'):
+        stocks = stocks.filter(stock_type=type_filter)
+    if search_query:
+        stocks = stocks.filter(
+            Q(name__icontains=search_query) | Q(symbol__icontains=search_query)
+        )
+
+    stocks = list(stocks)
+
+    # Summary uses all non-watchlist stocks for this user
+    all_stocks = list(
+        Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
+    )
+    summary = get_portfolio_summary(all_stocks, request.user)
+    allocation = get_allocation_data(all_stocks)
+    movers = get_top_movers(all_stocks)
+
+    context = {
+        'stocks': stocks,
+        'summary': summary,
+        'allocation_json': json.dumps(allocation),
+        'movers': movers,
+        'type_filter': type_filter,
+        'search_query': search_query,
+    }
+    return render(request, 'stocks/dashboard.html', context)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STOCK CRUD
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def stock_add(request):
+    if request.method == 'POST':
+        stock_form = StockForm(request.POST, user=request.user)
+        txn_form = TransactionForm(request.POST, user=request.user)
+
+        if stock_form.is_valid() and txn_form.is_valid():
+            stock = stock_form.save(commit=False)
+            stock.user = request.user
+            stock.save()
+
+            if stock.stock_type != 'WATCHLIST':
+                txn = txn_form.save(commit=False)
+                txn.stock = stock
+                txn.save()
+                messages.success(request, f'{stock.symbol} added with {txn.quantity} shares.')
+            else:
+                messages.success(request, f'{stock.symbol} added to watchlist.')
+
+            return redirect('stocks:stock_detail', pk=stock.pk)
+    else:
+        stock_form = StockForm(user=request.user)
+        txn_form = TransactionForm(user=request.user)
+
+    return render(request, 'stocks/stock_add.html', {
+        'stock_form': stock_form,
+        'txn_form': txn_form,
+        'page_title': 'Add New Stock',
+    })
+
+
+@login_required
+def stock_detail(request, pk):
+    stock = get_user_stock_or_404(request, pk)
+
+    # Handle new transaction
+    if request.method == 'POST' and 'add_transaction' in request.POST:
+        txn_form = TransactionForm(request.POST, user=request.user)
+        if txn_form.is_valid():
+            txn = txn_form.save(commit=False)
+            txn.stock = stock
+            txn.save()
+            if stock.stock_type == 'WATCHLIST':
+                stock.stock_type = 'BOUGHT'
+                stock.save()
+            messages.success(request, f'Added {txn.quantity} shares at Rs.{txn.buy_price}')
+            return redirect('stocks:stock_detail', pk=pk)
+    else:
+        txn_form = TransactionForm(user=request.user)
+
+    # Handle new note
+    note_form = StockNoteForm()
+    if request.method == 'POST' and 'add_note' in request.POST:
+        note_form = StockNoteForm(request.POST)
+        if note_form.is_valid():
+            note = note_form.save(commit=False)
+            note.stock = stock
+            note.save()
+            messages.success(request, 'Note saved.')
+            return redirect('stocks:stock_detail', pk=pk)
+
+    context = {
+        'stock': stock,
+        'txn_form': txn_form,
+        'note_form': note_form,
+        'transactions': stock.transactions.all(),
+        'daily_prices': stock.daily_prices.all()[:30],
+        'fees': stock.broker_payments.all(),
+        'notes': stock.stock_notes.all(),
+        'active_tab': request.GET.get('tab', 'daily_prices'),
+    }
+    return render(request, 'stocks/stock_detail.html', context)
+
+
+@login_required
+def stock_edit(request, pk):
+    stock = get_user_stock_or_404(request, pk)
+
+    if request.method == 'POST':
+        form = StockForm(request.POST, instance=stock, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'{stock.symbol} updated.')
+            return redirect('stocks:stock_detail', pk=pk)
+    else:
+        form = StockForm(instance=stock, user=request.user)
+
+    return render(request, 'stocks/stock_edit.html', {
+        'form': form, 'stock': stock, 'page_title': f'Edit {stock.symbol}',
+    })
+
+
+@login_required
+def stock_delete(request, pk):
+    stock = get_user_stock_or_404(request, pk)
+    if request.method == 'POST':
+        symbol = stock.symbol
+        stock.delete()
+        messages.success(request, f'{symbol} deleted.')
+        return redirect('stocks:dashboard')
+    return render(request, 'stocks/stock_confirm_delete.html', {'stock': stock})
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DAILY PRICE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def daily_price_add(request):
+    initial = {}
+    stock_id = request.GET.get('stock')
+    if stock_id:
+        initial['stock'] = stock_id
+
+    # Last entry for this user only
+    last_entry = DailyPrice.objects.filter(stock__user=request.user).first()
+
+    if request.method == 'POST':
+        form = DailyPriceForm(request.POST, user=request.user)
+        if form.is_valid():
+            # Verify the selected stock belongs to this user
+            dp = form.save(commit=False)
+            if dp.stock.user != request.user:
+                raise Http404
+            dp.save()
+            messages.success(request, f"Price saved for {dp.stock.symbol} on {dp.date}")
+            if 'save_another' in request.POST:
+                return redirect(f"{request.path}?stock={dp.stock.pk}")
+            return redirect('stocks:stock_detail', pk=dp.stock.pk)
+    else:
+        form = DailyPriceForm(initial=initial, user=request.user)
+
+    return render(request, 'stocks/daily_price_form.html', {
+        'form': form, 'page_title': 'Log Daily Price', 'last_entry': last_entry,
+    })
+
+
+@login_required
+def daily_price_edit(request, pk):
+    entry = get_object_or_404(DailyPrice, pk=pk, stock__user=request.user)
+    if request.method == 'POST':
+        form = DailyPriceForm(request.POST, instance=entry, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Price updated for {entry.stock.symbol} on {entry.date}")
+            return redirect('stocks:stock_detail', pk=entry.stock.pk)
+    else:
+        form = DailyPriceForm(instance=entry, user=request.user)
+    return render(request, 'stocks/daily_price_form.html', {
+        'form': form, 'page_title': f'Edit Price — {entry.stock.symbol}', 'entry': entry,
+    })
+
+
+@login_required
+def daily_price_delete(request, pk):
+    entry = get_object_or_404(DailyPrice, pk=pk, stock__user=request.user)
+    stock_pk = entry.stock.pk
+    if request.method == 'POST':
+        entry.delete()
+        messages.success(request, 'Price entry deleted.')
+    return redirect('stocks:stock_detail', pk=stock_pk)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# BROKER PAYMENTS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def broker_payment_list(request):
+    payments = BrokerPayment.objects.filter(user=request.user)
+    insights = get_broker_payment_insights(request.user)
+    return render(request, 'stocks/broker_payment.html', {
+        'payments': payments, 'insights': insights, 'page_title': 'Broker Payments',
+    })
+
+
+@login_required
+def broker_payment_add(request):
+    if request.method == 'POST':
+        form = BrokerPaymentForm(request.POST, user=request.user)
+        if form.is_valid():
+            payment = form.save(commit=False)
+            payment.user = request.user
+            payment.save()
+            messages.success(request, f"Payment of Rs.{payment.amount} recorded.")
+            return redirect('stocks:broker_payment_list')
+    else:
+        form = BrokerPaymentForm(user=request.user)
+    return render(request, 'stocks/broker_payment_form.html', {
+        'form': form, 'page_title': 'Add Broker Payment',
+    })
+
+
+@login_required
+def broker_payment_edit(request, pk):
+    payment = get_object_or_404(BrokerPayment, pk=pk, user=request.user)
+    if request.method == 'POST':
+        form = BrokerPaymentForm(request.POST, instance=payment, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Payment updated.')
+            return redirect('stocks:broker_payment_list')
+    else:
+        form = BrokerPaymentForm(instance=payment, user=request.user)
+    return render(request, 'stocks/broker_payment_form.html', {
+        'form': form, 'page_title': 'Edit Payment', 'payment': payment,
+    })
+
+
+@login_required
+def broker_payment_delete(request, pk):
+    payment = get_object_or_404(BrokerPayment, pk=pk, user=request.user)
+    if request.method == 'POST':
+        payment.delete()
+        messages.success(request, 'Payment deleted.')
+    return redirect('stocks:broker_payment_list')
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WATCHLIST
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def watchlist(request):
+    stocks = Stock.objects.filter(user=request.user, stock_type='WATCHLIST')
+    return render(request, 'stocks/watchlist.html', {
+        'stocks': stocks, 'page_title': 'Watchlist',
+    })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ALERTS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def alerts(request):
+    missing = get_missing_price_stocks(request.user)
+    return render(request, 'stocks/alerts.html', {
+        'missing_stocks': missing, 'page_title': 'Reminders & Alerts',
+    })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# API ENDPOINTS (JSON)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def stock_chart_data(request, pk):
+    stock = get_user_stock_or_404(request, pk)
+
+    range_param = request.GET.get('range', 'ALL')
+    prices = stock.daily_prices.order_by('date')
+
+    if range_param != 'ALL':
+        from datetime import timedelta
+        today = date.today()
+        range_map = {'1M': 30, '3M': 90, '6M': 180, '1Y': 365}
+        days = range_map.get(range_param)
+        if days:
+            prices = prices.filter(date__gte=today - timedelta(days=days))
+
+    prices = list(prices)
+
+    candles = []
+    closes = []
+    for p in prices:
+        candles.append({
+            'time': p.date.isoformat(),
+            'open': float(p.open), 'high': float(p.high),
+            'low': float(p.low), 'close': float(p.close),
+        })
+        closes.append(float(p.close))
+
+    ema5_values = calculate_ema(closes, 5)
+    ema20_values = calculate_ema(closes, 20)
+
+    ema5_data = [{'time': p.date.isoformat(), 'value': round(v, 2)}
+                 for p, v in zip(prices, ema5_values) if v is not None]
+    ema20_data = [{'time': p.date.isoformat(), 'value': round(v, 2)}
+                  for p, v in zip(prices, ema20_values) if v is not None]
+
+    volume_data = [{
+        'time': p.date.isoformat(), 'value': p.volume,
+        'color': '#16A34A66' if p.close >= p.open else '#DC262666',
+    } for p in prices]
+
+    markers = [{
+        'time': t.date.isoformat(), 'position': 'belowBar',
+        'color': '#2563EB', 'shape': 'arrowUp',
+        'text': f'Buy {t.quantity}@{float(t.buy_price)}',
+    } for t in stock.transactions.order_by('date')]
+
+    return JsonResponse({
+        'candles': candles, 'ema5': ema5_data, 'ema20': ema20_data,
+        'volume': volume_data, 'markers': markers,
+    })
+
+
+@login_required
+def portfolio_summary_api(request):
+    stocks = list(Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST'))
+    allocation = get_allocation_data(stocks)
+    summary = get_portfolio_summary(stocks, request.user)
+    return JsonResponse({
+        'allocation': allocation,
+        'summary': {k: float(v) for k, v in summary.items()},
+    })

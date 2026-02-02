@@ -1,0 +1,17 @@
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DASHBOARD STYLES
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* Allocation chart container */
+.chart-container canvas {
+    max-height: 220px;
+}
+
+/* Portfolio table row click */
+#portfolioTable tbody tr[data-href] {
+    cursor: pointer;
+}
+
+#portfolioTable tbody tr[data-href]:hover {
+    background: var(--primary-light);
+}

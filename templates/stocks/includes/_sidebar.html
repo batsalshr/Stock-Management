@@ -1,0 +1,64 @@
+{% load stock_filters %}
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-logo">
+            <i class="fa-solid fa-chart-line"></i>
+            <span class="sidebar-logo-text">StockTracker</span>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="{% url 'stocks:dashboard' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-gauge-high"></i>
+            <span>Dashboard</span>
+        </a>
+        <a href="{% url 'stocks:stock_add' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'stock_add' %}active{% endif %}">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Add Stock</span>
+        </a>
+        <a href="{% url 'stocks:daily_price_add' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'daily_price_add' %}active{% endif %}">
+            <i class="fa-solid fa-chart-bar"></i>
+            <span>Log Price</span>
+        </a>
+        <a href="{% url 'stocks:broker_payment_list' %}"
+           class="sidebar-item {% if 'broker_payment' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            <span>Broker Payments</span>
+        </a>
+        <a href="{% url 'stocks:watchlist' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
+            <i class="fa-solid fa-eye"></i>
+            <span>Watchlist</span>
+        </a>
+        <a href="{% url 'stocks:alerts' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>
+            <span>Alerts</span>
+            {% if missing_price_count > 0 %}
+                <span class="sidebar-badge">{{ missing_price_count }}</span>
+            {% endif %}
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <!-- Current user -->
+        <div class="sidebar-item" style="cursor: default; opacity: 0.7;">
+            <i class="fa-solid fa-user"></i>
+            <span>{{ request.user.username }}</span>
+        </div>
+        <a href="{% url 'admin:index' %}" class="sidebar-item" target="_blank">
+            <i class="fa-solid fa-gear"></i>
+            <span>Admin</span>
+        </a>
+        <a href="{% url 'logout' %}" class="sidebar-item">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</aside>

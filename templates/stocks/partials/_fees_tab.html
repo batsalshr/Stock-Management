@@ -1,0 +1,37 @@
+{% load stock_filters %}
+<!-- Fees linked to this stock -->
+<h3 class="h6 mb-3">Broker Fees for {{ stock.symbol }}</h3>
+
+{% if fees %}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th class="text-end">Amount</th>
+                <th>Broker</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fee in fees %}
+            <tr>
+                <td>{{ fee.date }}</td>
+                <td><span class="badge bg-secondary">{{ fee.get_fee_type_display }}</span></td>
+                <td class="text-end tabnum">{{ fee.amount|currency }}</td>
+                <td>{{ fee.broker.name|default:"—" }}</td>
+                <td class="text-secondary small">{{ fee.notes|truncatechars:40 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-4">
+    <p class="text-secondary">No broker fees linked to this stock.</p>
+    <a href="{% url 'stocks:broker_payment_add' %}" class="btn btn-sm btn-outline-primary">
+        <i class="fa-solid fa-plus me-1"></i> Add Payment
+    </a>
+</div>
+{% endif %}

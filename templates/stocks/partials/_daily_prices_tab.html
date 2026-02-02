@@ -1,0 +1,59 @@
+{% load stock_filters %}
+<!-- Daily Prices OHLCV Table -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h6 mb-0">Price History</h3>
+    <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}" class="btn btn-sm btn-primary">
+        <i class="fa-solid fa-plus me-1"></i> Add Entry
+    </a>
+</div>
+
+{% if daily_prices %}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Date</th>
+                <th class="text-end">Open</th>
+                <th class="text-end">High</th>
+                <th class="text-end">Low</th>
+                <th class="text-end">Close</th>
+                <th class="text-end">Volume</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dp in daily_prices %}
+            <tr>
+                <td>{{ dp.date }}</td>
+                <td class="text-end tabnum">{{ dp.open|currency }}</td>
+                <td class="text-end tabnum">{{ dp.high|currency }}</td>
+                <td class="text-end tabnum">{{ dp.low|currency }}</td>
+                <td class="text-end tabnum">{{ dp.close|currency }}</td>
+                <td class="text-end tabnum">{{ dp.volume|format_number }}</td>
+                <td class="text-center">
+                    <a href="{% url 'stocks:daily_price_edit' dp.pk %}" class="btn btn-sm btn-link p-0 me-2"
+                       title="Edit">
+                        <i class="fa-solid fa-pen"></i>
+                    </a>
+                    <form method="post" action="{% url 'stocks:daily_price_delete' dp.pk %}"
+                          class="d-inline" onsubmit="return confirm('Delete this entry?')">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-link p-0 text-danger" title="Delete">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-4">
+    <i class="fa-solid fa-chart-bar text-secondary mb-2" style="font-size: 2rem;"></i>
+    <p class="text-secondary">No price data yet. Log your first entry to see the chart.</p>
+    <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}" class="btn btn-sm btn-primary">
+        <i class="fa-solid fa-plus me-1"></i> Log First Price
+    </a>
+</div>
+{% endif %}

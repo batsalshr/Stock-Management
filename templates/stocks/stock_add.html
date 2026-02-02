@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add New Stock{% endblock %}
+{% block extra_css %}<link href="{% static 'css/forms.css' %}" rel="stylesheet">{% endblock %}
+{% block page_title %}Add New Stock{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title-sm mb-0">{{ page_title }}</h2>
+            </div>
+            <div class="card-body">
+                <form method="post" id="stockAddForm">
+                    {% csrf_token %}
+
+                    <!-- Section A: Stock Identity -->
+                    <h3 class="form-section-title">Stock Identity</h3>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Stock Name</label>
+                            {{ stock_form.name }}
+                            {% if stock_form.name.errors %}
+                                <div class="invalid-feedback d-block">{{ stock_form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Symbol</label>
+                            {{ stock_form.symbol }}
+                            {% if stock_form.symbol.errors %}
+                                <div class="invalid-feedback d-block">{{ stock_form.symbol.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Type</label>
+                            {{ stock_form.stock_type }}
+                        </div>
+                    </div>
+
+                    <!-- Section B: Purchase Details (hidden for Watchlist) -->
+                    <div id="purchaseSection">
+                        <h3 class="form-section-title">Purchase Details</h3>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Purchase Date</label>
+                                {{ txn_form.date }}
+                                {% if txn_form.date.errors %}
+                                    <div class="invalid-feedback d-block">{{ txn_form.date.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Quantity</label>
+                                {{ txn_form.quantity }}
+                                {% if txn_form.quantity.errors %}
+                                    <div class="invalid-feedback d-block">{{ txn_form.quantity.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Buy Price</label>
+                                {{ txn_form.buy_price }}
+                                {% if txn_form.buy_price.errors %}
+                                    <div class="invalid-feedback d-block">{{ txn_form.buy_price.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Broker Fee</label>
+                                {{ txn_form.broker_fee }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Broker</label>
+                                {{ txn_form.broker }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Notes</label>
+                                {{ txn_form.notes }}
+                            </div>
+                        </div>
+
+                        <!-- Section C: Computed Preview -->
+                        <div class="computed-preview mb-4">
+                            <h3 class="form-section-title">Cost Preview</h3>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="preview-item">
+                                        <span class="preview-label">Total Cost</span>
+                                        <span class="preview-value" id="previewTotalCost">Rs.0.00</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="preview-item">
+                                        <span class="preview-label">Effective Price/Share</span>
+                                        <span class="preview-value" id="previewEffective">Rs.0.00</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="preview-item">
+                                        <span class="preview-label">Total (incl. fee)</span>
+                                        <span class="preview-value" id="previewWithFee">Rs.0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes for stock -->
+                    <div class="mb-4">
+                        <label class="form-label">Stock Notes</label>
+                        {{ stock_form.notes }}
+                    </div>
+
+                    <!-- CTA Buttons -->
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-check me-1"></i> Save Purchase
+                        </button>
+                        <a href="{% url 'stocks:dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/forms.js' %}"></script>
+{% endblock %}

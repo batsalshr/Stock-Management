@@ -1,0 +1,283 @@
+"""
+Data models for Stock Portfolio Tracker.
+ALL data is scoped per user — each user sees only their own data.
+
+Model hierarchy:
+    Broker          → per user (name, contact)
+    Stock           → per user (name, symbol, type)
+      ├─ Transaction    → inherits user via Stock FK
+      ├─ DailyPrice     → inherits user via Stock FK
+      ├─ BrokerPayment  → per user (optional FK to stock & broker)
+      └─ StockNote      → inherits user via Stock FK
+"""
+from django.db import models
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from decimal import Decimal
+
+
+# ─── Broker ───────────────────────────────────────────────────────────
+class Broker(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='brokers'
+    )
+    name = models.CharField(max_length=100)
+    contact_info = models.CharField(max_length=255, blank=True, default='')
+    is_default = models.BooleanField(default=False, help_text='Primary broker')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-is_default', 'name']
+        unique_together = ['user', 'name']
+
+    def __str__(self):
+        return f"{self.name}{'  ★' if self.is_default else ''}"
+
+    def save(self, *args, **kwargs):
+        if self.is_default:
+            Broker.objects.filter(
+                user=self.user, is_default=True
+            ).exclude(pk=self.pk).update(is_default=False)
+        super().save(*args, **kwargs)
+
+
+# ─── Stock ────────────────────────────────────────────────────────────
+class Stock(models.Model):
+    STOCK_TYPES = [
+        ('IPO', 'IPO'),
+        ('BOUGHT', 'Bought'),
+        ('WATCHLIST', 'Watchlist'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='stocks'
+    )
+    name = models.CharField(max_length=150, help_text='Company name')
+    symbol = models.CharField(max_length=20, help_text='Ticker symbol (e.g., NABIL)')
+    stock_type = models.CharField(max_length=10, choices=STOCK_TYPES, default='BOUGHT')
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+        unique_together = ['user', 'symbol']
+
+    def __str__(self):
+        return f"{self.symbol} — {self.name}"
+
+    @property
+    def total_quantity(self):
+        result = self.transactions.aggregate(total=models.Sum('quantity'))['total']
+        return result or 0
+
+    @property
+    def total_cost(self):
+        txns = self.transactions.all()
+        return sum(t.quantity * t.buy_price for t in txns)
+
+    @property
+    def total_broker_fees(self):
+        result = self.transactions.aggregate(total=models.Sum('broker_fee'))['total']
+        return result or Decimal('0.00')
+
+    @property
+    def actual_cost(self):
+        return self.total_cost + self.total_broker_fees
+
+    @property
+    def wacc(self):
+        qty = self.total_quantity
+        if qty == 0:
+            return Decimal('0.00')
+        return self.total_cost / qty
+
+    @property
+    def wacc_with_fees(self):
+        qty = self.total_quantity
+        if qty == 0:
+            return Decimal('0.00')
+        return self.actual_cost / qty
+
+    @property
+    def latest_price(self):
+        latest = self.daily_prices.order_by('-date').first()
+        return latest.close if latest else None
+
+    @property
+    def latest_price_date(self):
+        latest = self.daily_prices.order_by('-date').first()
+        return latest.date if latest else None
+
+    @property
+    def market_value(self):
+        price = self.latest_price
+        if price is None:
+            return Decimal('0.00')
+        return price * self.total_quantity
+
+    @property
+    def profit_loss(self):
+        return self.market_value - self.total_cost
+
+    @property
+    def profit_loss_percent(self):
+        cost = self.total_cost
+        if cost == 0:
+            return Decimal('0.00')
+        return (self.profit_loss / cost) * 100
+
+    @property
+    def profit_loss_with_fees(self):
+        return self.market_value - self.actual_cost
+
+    @property
+    def profit_loss_with_fees_percent(self):
+        cost = self.actual_cost
+        if cost == 0:
+            return Decimal('0.00')
+        return (self.profit_loss_with_fees / cost) * 100
+
+
+# ─── Transaction ──────────────────────────────────────────────────────
+class Transaction(models.Model):
+    stock = models.ForeignKey(Stock, on_delete=models.CASCADE, related_name='transactions')
+    date = models.DateField(help_text='Purchase date')
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    buy_price = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))]
+    )
+    broker_fee = models.DecimalField(
+        max_digits=10, decimal_places=2,
+        default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0.00'))]
+    )
+    broker = models.ForeignKey(
+        Broker, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='transactions'
+    )
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        return f"{self.stock.symbol} | {self.date} | {self.quantity}×{self.buy_price}"
+
+    @property
+    def total_cost(self):
+        return self.quantity * self.buy_price
+
+    @property
+    def total_cost_with_fee(self):
+        return self.total_cost + self.broker_fee
+
+    @property
+    def effective_price_per_share(self):
+        if self.quantity == 0:
+            return Decimal('0.00')
+        return self.total_cost_with_fee / self.quantity
+
+
+# ─── DailyPrice ───────────────────────────────────────────────────────
+class DailyPrice(models.Model):
+    stock = models.ForeignKey(Stock, on_delete=models.CASCADE, related_name='daily_prices')
+    date = models.DateField(help_text='Trading date')
+    open = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    high = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    low = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    close = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    volume = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ['stock', 'date']
+        ordering = ['-date']
+        verbose_name_plural = 'Daily prices'
+
+    def __str__(self):
+        return f"{self.stock.symbol} | {self.date} | C:{self.close}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if self.low and self.high and self.low > self.high:
+            errors['low'] = 'Low cannot be greater than High.'
+        if self.open and self.high and self.open > self.high:
+            errors['open'] = 'Open cannot be greater than High.'
+        if self.open and self.low and self.open < self.low:
+            errors['open'] = 'Open cannot be less than Low.'
+        if self.close and self.high and self.close > self.high:
+            errors['close'] = 'Close cannot be greater than High.'
+        if self.close and self.low and self.close < self.low:
+            errors['close'] = 'Close cannot be less than Low.'
+        if errors:
+            raise ValidationError(errors)
+
+
+# ─── BrokerPayment ────────────────────────────────────────────────────
+class BrokerPayment(models.Model):
+    FEE_TYPES = [
+        ('BROKERAGE', 'Brokerage'),
+        ('DP_CHARGE', 'DP Charge'),
+        ('TAX', 'Tax'),
+        ('OTHER', 'Other'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='broker_payments'
+    )
+    date = models.DateField(help_text='Payment date')
+    fee_type = models.CharField(max_length=20, choices=FEE_TYPES, default='BROKERAGE')
+    amount = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))]
+    )
+    stock = models.ForeignKey(
+        Stock, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='broker_payments'
+    )
+    broker = models.ForeignKey(
+        Broker, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='payments'
+    )
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        stock_label = self.stock.symbol if self.stock else 'General'
+        return f"{self.date} | {self.get_fee_type_display()} | Rs.{self.amount} | {stock_label}"
+
+
+# ─── StockNote ────────────────────────────────────────────────────────
+class StockNote(models.Model):
+    stock = models.ForeignKey(Stock, on_delete=models.CASCADE, related_name='stock_notes')
+    date = models.DateField(help_text='Note date')
+    title = models.CharField(max_length=200, blank=True, default='')
+    content = models.TextField(help_text='Note content / journal entry')
+    tags = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        return f"{self.stock.symbol} | {self.date} | {self.title or 'Note'}"
+
+    @property
+    def tag_list(self):
+        if not self.tags:
+            return []
+        return [t.strip() for t in self.tags.split(',') if t.strip()]
