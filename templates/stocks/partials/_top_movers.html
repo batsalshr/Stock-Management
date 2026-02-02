@@ -1,5 +1,4 @@
 {% load stock_filters %}
-<!-- Top Movers -->
 <div class="card h-100">
     <div class="card-header">
         <h2 class="card-title-sm">Top Movers</h2>
@@ -19,15 +18,17 @@
                     {% for m in movers %}
                     <tr class="cursor-pointer" onclick="location.href='{% url 'stocks:stock_detail' m.stock.pk %}'">
                         <td>
-                            <strong>{{ m.stock.symbol }}</strong>
-                            <span class="text-secondary ms-1 d-none d-md-inline">{{ m.stock.name }}</span>
+                            <span class="stock-symbol">{{ m.stock.symbol }}</span>
+                            <span class="stock-name d-none d-md-inline ms-2">{{ m.stock.name }}</span>
                         </td>
-                        <td class="text-end {{ m.change|gain_loss_class }} tabnum">
+                        <td class="text-end tabnum {{ m.change|gain_loss_class }}">
                             {% if m.change >= 0 %}+{% endif %}{{ m.change|floatformat:2 }}
                         </td>
-                        <td class="text-end {{ m.change_pct|gain_loss_class }} tabnum">
-                            <i class="{{ m.change_pct|gain_loss_icon }} me-1" style="font-size: 0.7rem;"></i>
-                            {{ m.change_pct|percent }}
+                        <td class="text-end">
+                            <span class="pl-pill {% if m.change_pct >= 0 %}gain{% else %}loss{% endif %}">
+                                <i class="{{ m.change_pct|gain_loss_icon }}" style="font-size: 0.6rem;"></i>
+                                {{ m.change_pct|percent }}
+                            </span>
                         </td>
                     </tr>
                     {% endfor %}
@@ -35,9 +36,9 @@
             </table>
         </div>
         {% else %}
-        <div class="empty-state text-center py-4">
-            <i class="fa-solid fa-chart-line text-secondary mb-2" style="font-size: 2rem;"></i>
-            <p class="text-secondary mb-0">Need at least 2 days of price data</p>
+        <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="fa-solid fa-chart-line"></i></div>
+            <p style="color: var(--text-dim); font-size: 13px; margin: 0;">Need at least 2 days of price data</p>
         </div>
         {% endif %}
     </div>

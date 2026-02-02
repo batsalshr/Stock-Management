@@ -1,14 +1,13 @@
-<!-- Top header bar -->
+<!-- Slim contextual topbar — search only, no repeated sidebar links -->
 <header class="topbar">
     <div class="topbar-left">
         <button class="btn btn-link d-lg-none sidebar-toggle-mobile" id="sidebarToggleMobile">
-            <i class="fa-solid fa-bars"></i>
+            <i class="fa-solid fa-bars" style="color: var(--text-sec);"></i>
         </button>
         <h1 class="topbar-title">{% block page_title %}{% endblock %}</h1>
     </div>
 
     <div class="topbar-right">
-        <!-- Search -->
         <form class="topbar-search d-none d-md-flex" action="{% url 'stocks:dashboard' %}" method="GET">
             <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa-solid fa-search"></i></span>
@@ -16,25 +15,5 @@
                        value="{{ search_query|default:'' }}">
             </div>
         </form>
-
-        <!-- Quick actions -->
-        <div class="topbar-actions d-none d-md-flex">
-            <a href="{% url 'stocks:stock_add' %}" class="btn btn-sm btn-primary">
-                <i class="fa-solid fa-plus"></i> Add Stock
-            </a>
-            <a href="{% url 'stocks:daily_price_add' %}" class="btn btn-sm btn-outline-primary">
-                <i class="fa-solid fa-chart-bar"></i> Log Price
-            </a>
-            <a href="{% url 'stocks:broker_payment_add' %}" class="btn btn-sm btn-outline-primary">
-                <i class="fa-solid fa-file-invoice-dollar"></i> Add Payment
-            </a>
-        </div>
-
-        <!-- User avatar -->
-        <div class="topbar-user">
-            <div class="avatar">
-                <i class="fa-solid fa-user"></i>
-            </div>
-        </div>
     </div>
 </header>

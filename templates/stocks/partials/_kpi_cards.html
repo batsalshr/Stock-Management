@@ -1,52 +1,34 @@
 {% load stock_filters %}
-<!-- KPI Summary Cards -->
 <div class="row g-3 mb-4">
-    <!-- Total Investment -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-3 fade-up fade-up-1">
         <div class="kpi-card">
-            <div class="kpi-header">
-                <span class="kpi-label">Total Investment</span>
-                <i class="fa-solid fa-circle-info kpi-info" title="Sum of all purchase costs"></i>
-            </div>
+            <div class="kpi-icon purple"><i class="fa-solid fa-wallet"></i></div>
+            <div class="kpi-label">Total Investment</div>
             <div class="kpi-value">{{ summary.total_investment|currency }}</div>
         </div>
     </div>
-
-    <!-- Current Value -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-3 fade-up fade-up-2">
         <div class="kpi-card">
-            <div class="kpi-header">
-                <span class="kpi-label">Current Value</span>
-                <i class="fa-solid fa-circle-info kpi-info" title="Latest price × quantity for all stocks"></i>
-            </div>
+            <div class="kpi-icon blue"><i class="fa-solid fa-chart-pie"></i></div>
+            <div class="kpi-label">Current Value</div>
             <div class="kpi-value">{{ summary.current_value|currency }}</div>
         </div>
     </div>
-
-    <!-- Total Gain/Loss -->
-    <div class="col-sm-6 col-xl-3">
-        <div class="kpi-card">
-            <div class="kpi-header">
-                <span class="kpi-label">Total Gain/Loss</span>
-                <i class="fa-solid fa-circle-info kpi-info" title="Current value minus total investment"></i>
-            </div>
-            <div class="kpi-value {{ summary.total_gain_loss|gain_loss_class }}">
-                {{ summary.total_gain_loss|currency }}
-            </div>
-            <div class="kpi-delta {{ summary.total_gain_loss|gain_loss_class }}">
+    <div class="col-sm-6 col-xl-3 fade-up fade-up-3">
+        <div class="kpi-card {% if summary.total_gain_loss >= 0 %}gain{% else %}loss{% endif %}">
+            <div class="kpi-icon green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+            <div class="kpi-label">Total Gain/Loss</div>
+            <div class="kpi-value">{{ summary.total_gain_loss|currency }}</div>
+            <span class="kpi-delta {% if summary.total_gain_loss >= 0 %}up{% else %}down{% endif %}">
                 <i class="{{ summary.total_gain_loss|gain_loss_icon }}"></i>
                 {{ summary.total_gain_loss_percent|percent }}
-            </div>
+            </span>
         </div>
     </div>
-
-    <!-- Total Fees -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-3 fade-up fade-up-4">
         <div class="kpi-card">
-            <div class="kpi-header">
-                <span class="kpi-label">Total Fees Paid</span>
-                <i class="fa-solid fa-circle-info kpi-info" title="All broker fees + payments"></i>
-            </div>
+            <div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div>
+            <div class="kpi-label">Total Fees Paid</div>
             <div class="kpi-value">{{ summary.total_fees|currency }}</div>
         </div>
     </div>

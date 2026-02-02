@@ -1,5 +1,4 @@
 {% load stock_filters %}
-<!-- Allocation Pie Chart -->
 <div class="card h-100">
     <div class="card-header">
         <h2 class="card-title-sm">Allocation</h2>
@@ -10,9 +9,9 @@
             <canvas id="allocationChart"></canvas>
         </div>
         {% else %}
-        <div class="empty-state text-center py-4">
-            <i class="fa-solid fa-chart-pie text-secondary mb-2" style="font-size: 2rem;"></i>
-            <p class="text-secondary mb-0">No holdings yet</p>
+        <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="fa-solid fa-chart-pie"></i></div>
+            <p style="color: var(--text-dim); font-size: 13px; margin: 0;">No holdings yet</p>
         </div>
         {% endif %}
     </div>

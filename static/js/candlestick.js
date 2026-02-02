@@ -26,40 +26,40 @@ function initCandlestickChart(dataUrl) {
         width: container.clientWidth,
         height: 400,
         layout: {
-            background: { type: 'solid', color: '#FFFFFF' },
-            textColor: '#475569',
-            fontFamily: 'Inter, sans-serif',
+            background: { type: 'solid', color: '#1A2035' },
+            textColor: '#8892A8',
+            fontFamily: 'JetBrains Mono, monospace',
             fontSize: 11,
         },
         grid: {
-            vertLines: { color: '#F1F5F9' },
-            horzLines: { color: '#F1F5F9' },
+            vertLines: { color: '#1E2840' },
+            horzLines: { color: '#1E2840' },
         },
         crosshair: {
             mode: LightweightCharts.CrosshairMode.Normal,
         },
         rightPriceScale: {
-            borderColor: '#E2E8F0',
+            borderColor: '#2A3452',
         },
         timeScale: {
-            borderColor: '#E2E8F0',
+            borderColor: '#2A3452',
             timeVisible: false,
         },
     });
 
     // Candlestick series
     candleSeries = chart.addCandlestickSeries({
-        upColor: '#16A34A',
-        downColor: '#DC2626',
-        borderUpColor: '#16A34A',
-        borderDownColor: '#DC2626',
-        wickUpColor: '#16A34A',
-        wickDownColor: '#DC2626',
+        upColor: '#10B981',
+        downColor: '#EF4444',
+        borderUpColor: '#10B981',
+        borderDownColor: '#EF4444',
+        wickUpColor: '#10B981',
+        wickDownColor: '#EF4444',
     });
 
     // EMA 5 line
     ema5Series = chart.addLineSeries({
-        color: '#2563EB',
+        color: '#6C63FF',
         lineWidth: 1,
         title: 'EMA 5',
         crosshairMarkerVisible: false,

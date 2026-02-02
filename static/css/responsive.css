@@ -1,51 +1,23 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   RESPONSIVE BREAKPOINTS
+   RESPONSIVE
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
-/* ── Mobile (<768px) ───────────────────────────────────────────────── */
 @media (max-width: 767.98px) {
-    .page-content {
-        padding: var(--sp-2);
-        padding-bottom: 80px; /* space for mobile nav */
-    }
-
-    .topbar-title {
-        font-size: 16px;
-    }
-
-    .kpi-value {
-        font-size: 18px;
-    }
-
-    /* Stack chart and position summary */
-    #candlestickChart {
-        height: 280px !important;
-    }
+    .page-content { padding: var(--sp-2); padding-bottom: 80px; }
+    .topbar-title { font-size: 14px; }
+    .kpi-value { font-size: 18px; }
+    #candlestickChart { height: 280px !important; }
 }
 
-/* ── Tablet (768–1024px) ───────────────────────────────────────────── */
 @media (min-width: 768px) and (max-width: 1023.98px) {
-    .page-content {
-        padding: var(--sp-2);
-    }
+    .page-content { padding: var(--sp-2); }
 }
 
-/* ── Desktop (>1024px) ─────────────────────────────────────────────── */
 @media (min-width: 992px) {
-    /* Hide mobile nav on desktop */
-    .mobile-nav {
-        display: none !important;
-    }
-
-    /* Hide mobile sidebar toggle */
-    .sidebar-toggle-mobile {
-        display: none !important;
-    }
+    .mobile-nav { display: none !important; }
+    .sidebar-toggle-mobile { display: none !important; }
 }
 
-/* ── Large desktop (>1400px) ───────────────────────────────────────── */
 @media (min-width: 1400px) {
-    .page-content {
-        padding: var(--sp-4);
-    }
+    .page-content { padding: var(--sp-4); }
 }

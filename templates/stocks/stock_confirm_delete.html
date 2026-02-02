@@ -1,27 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Delete {{ stock.symbol }}?{% endblock %}
-{% block page_title %}Delete Stock{% endblock %}
+{% block title %}Delete {{ stock.symbol }}{% endblock %}
+{% block page_title %}Delete {{ stock.symbol }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-5">
-        <div class="card border-danger">
-            <div class="card-body text-center py-4">
-                <i class="fa-solid fa-triangle-exclamation text-danger mb-3" style="font-size: 3rem;"></i>
-                <h3>Delete {{ stock.symbol }}?</h3>
-                <p class="text-secondary">
-                    This will permanently delete <strong>{{ stock.name }}</strong> and all its
-                    transactions, price history, and notes. This action cannot be undone.
+        <div class="card" style="border-color: rgba(239,68,68,0.3);">
+            <div class="card-body text-center py-5">
+                <div style="width: 56px; height: 56px; border-radius: var(--radius); background: var(--loss-bg); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: var(--loss); margin-bottom: 16px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="mb-2" style="color: var(--text-bright);">Delete {{ stock.symbol }}?</h3>
+                <p style="color: var(--text-sec); font-size: 13px;">
+                    This will permanently remove <strong>{{ stock.name }}</strong> and all its transactions, prices, and notes.
                 </p>
-                <form method="post">
+                <form method="post" class="d-inline">
                     {% csrf_token %}
-                    <div class="d-flex gap-2 justify-content-center mt-3">
-                        <button type="submit" class="btn btn-danger">
-                            <i class="fa-solid fa-trash me-1"></i> Yes, Delete
-                        </button>
-                        <a href="{% url 'stocks:stock_detail' stock.pk %}" class="btn btn-secondary">Cancel</a>
-                    </div>
+                    <button type="submit" class="btn btn-danger me-2"><i class="fa-solid fa-trash me-1"></i> Delete</button>
+                    <a href="{% url 'stocks:stock_detail' stock.pk %}" class="btn btn-secondary">Cancel</a>
                 </form>
             </div>
         </div>

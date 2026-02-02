@@ -3,54 +3,25 @@
 
 {% block title %}Edit {{ stock.symbol }}{% endblock %}
 {% block extra_css %}<link href="{% static 'css/forms.css' %}" rel="stylesheet">{% endblock %}
-{% block page_title %}Edit Stock{% endblock %}
+{% block page_title %}Edit {{ stock.symbol }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-6">
-        <nav aria-label="breadcrumb" class="mb-3">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{% url 'stocks:dashboard' %}">Portfolio</a></li>
-                <li class="breadcrumb-item"><a href="{% url 'stocks:stock_detail' stock.pk %}">{{ stock.symbol }}</a></li>
-                <li class="breadcrumb-item active">Edit</li>
-            </ol>
-        </nav>
-
         <div class="card">
-            <div class="card-header">
-                <h2 class="card-title-sm mb-0">{{ page_title }}</h2>
-            </div>
+            <div class="card-header"><h2 class="card-title-sm">Edit Stock</h2></div>
             <div class="card-body">
                 <form method="post">
                     {% csrf_token %}
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label">Stock Name</label>
-                            {{ form.name }}
-                            {% if form.name.errors %}
-                                <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Symbol</label>
-                            {{ form.symbol }}
-                            {% if form.symbol.errors %}
-                                <div class="invalid-feedback d-block">{{ form.symbol.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Type</label>
-                            {{ form.stock_type }}
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label">Notes</label>
-                            {{ form.notes }}
-                        </div>
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors.0 }}</div>{% endif %}
                     </div>
+                    {% endfor %}
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-check me-1"></i> Save Changes
-                        </button>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check me-1"></i> Save</button>
                         <a href="{% url 'stocks:stock_detail' stock.pk %}" class="btn btn-secondary">Cancel</a>
                     </div>
                 </form>

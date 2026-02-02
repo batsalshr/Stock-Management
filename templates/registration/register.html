@@ -4,65 +4,120 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register — Stock Portfolio</title>
+    <title>Create Account — StockTracker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { background: var(--bg); display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-        .register-card { max-width: 440px; width: 100%; }
-        .helptext { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #0B0F19;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            color: #E8ECF4;
+            -webkit-font-smoothing: antialiased;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+        }
+        .auth-card {
+            max-width: 440px;
+            width: 100%;
+            background: #1A2035;
+            border: 1px solid #2A3452;
+            border-radius: 16px;
+            padding: 40px 36px;
+            position: relative;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.3);
+        }
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #10B981, #6C63FF);
+            border-radius: 16px 16px 0 0;
+        }
+        .auth-logo {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            background: #6C63FF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            margin: 0 auto 20px;
+        }
+        .auth-title { font-size: 22px; font-weight: 700; text-align: center; color: #fff; margin-bottom: 4px; }
+        .auth-subtitle { font-size: 13px; color: #5C6478; text-align: center; margin-bottom: 28px; }
+        .form-label { font-size: 12px; font-weight: 600; color: #8892A8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+        .form-control {
+            background: #111827;
+            border: 1px solid #2A3452;
+            color: #E8ECF4;
+            padding: 10px 14px;
+            font-size: 14px;
+            border-radius: 8px;
+            transition: border-color 0.15s;
+        }
+        .form-control:focus { background: #1A2035; border-color: #6C63FF; box-shadow: 0 0 0 3px rgba(108,99,255,0.15); color: #fff; }
+        .form-control::placeholder { color: #5C6478; }
+        .btn-primary {
+            background: #6C63FF; border: none; font-weight: 600; font-size: 14px;
+            padding: 10px; border-radius: 8px; width: 100%; transition: all 0.15s;
+        }
+        .btn-primary:hover { background: #5A52E0; box-shadow: 0 4px 14px rgba(108,99,255,0.25); }
+        .auth-footer { text-align: center; margin-top: 20px; }
+        .auth-footer a { color: #6C63FF; text-decoration: none; font-weight: 600; }
+        .auth-footer a:hover { color: #fff; }
+        .helptext { font-size: 11px; color: #5C6478; margin-top: 4px; }
         .errorlist { list-style: none; padding: 0; margin: 4px 0 0; }
-        .errorlist li { font-size: 12px; color: var(--danger); }
+        .errorlist li { font-size: 12px; color: #EF4444; }
     </style>
 </head>
 <body>
-    <div class="register-card">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <div class="text-center mb-4">
-                    <i class="fa-solid fa-chart-line text-primary mb-2" style="font-size: 2.5rem;"></i>
-                    <h1 class="h4">Create Account</h1>
-                    <p class="text-secondary small">Start tracking your stock portfolio</p>
-                </div>
+    <div class="auth-card">
+        <div class="auth-logo"><i class="fa-solid fa-bolt"></i></div>
+        <h1 class="auth-title">Create Account</h1>
+        <p class="auth-subtitle">Start tracking your stock portfolio</p>
 
-                <form method="post">
-                    {% csrf_token %}
-                    {% for field in form %}
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                        <input type="{{ field.field.widget.input_type|default:'text' }}"
-                               name="{{ field.html_name }}"
-                               id="{{ field.id_for_label }}"
-                               class="form-control {% if field.errors %}is-invalid{% endif %}"
-                               value="{{ field.value|default:'' }}"
-                               {% if field.field.widget.input_type == 'password' %}type="password"{% endif %}>
-                        {% if field.help_text %}
-                            <div class="helptext">{{ field.help_text|safe }}</div>
-                        {% endif %}
-                        {% if field.errors %}
-                            <ul class="errorlist">
-                                {% for error in field.errors %}
-                                <li>{{ error }}</li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-
-                    <button type="submit" class="btn btn-primary w-100 mb-3">
-                        <i class="fa-solid fa-user-plus me-1"></i> Create Account
-                    </button>
-                </form>
-
-                <div class="text-center">
-                    <small class="text-secondary">
-                        Already have an account?
-                        <a href="{% url 'login' %}">Sign in</a>
-                    </small>
-                </div>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <input type="{% if 'password' in field.name %}password{% else %}text{% endif %}"
+                       name="{{ field.html_name }}"
+                       id="{{ field.id_for_label }}"
+                       class="form-control {% if field.errors %}is-invalid{% endif %}"
+                       value="{% if 'password' not in field.name %}{{ field.value|default:'' }}{% endif %}">
+                {% if field.help_text %}<div class="helptext">{{ field.help_text|safe }}</div>{% endif %}
+                {% if field.errors %}
+                <ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
             </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-user-plus me-1"></i> Create Account
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <small style="color: #5C6478;">
+                Already have an account? <a href="{% url 'login' %}">Sign in</a>
+            </small>
         </div>
     </div>
 </body>

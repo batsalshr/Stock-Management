@@ -1,37 +1,33 @@
-<!-- Alerts popup modal — shown if there are missing price entries -->
 {% if missing_price_count > 0 %}
-<div class="modal fade" id="alertsPopup" tabindex="-1" aria-labelledby="alertsPopupLabel" aria-hidden="true">
+<div class="modal fade" id="alertsPopup" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title" id="alertsPopupLabel">
-                    <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>
-                    Missing Price Updates
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-triangle-exclamation me-2" style="color: var(--warn);"></i>
+                    Missing Prices
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="text-secondary mb-3">
-                    {{ missing_price_count }} stock{{ missing_price_count|pluralize }} missing today's price entry:
+                <p style="color: var(--text-sec); font-size: 13px;" class="mb-3">
+                    {{ missing_price_count }} stock{{ missing_price_count|pluralize }} need today's price:
                 </p>
                 <div class="list-group list-group-flush">
                     {% for stock in missing_price_stocks %}
                     <div class="list-group-item d-flex justify-content-between align-items-center px-0">
                         <div>
-                            <strong>{{ stock.symbol }}</strong>
-                            <span class="text-secondary ms-2">{{ stock.name }}</span>
+                            <span class="mono" style="font-weight: 700; color: var(--text-bright);">{{ stock.symbol }}</span>
+                            <span style="color: var(--text-sec); margin-left: 8px; font-size: 12px;">{{ stock.name }}</span>
                         </div>
-                        <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}"
-                           class="btn btn-sm btn-outline-primary">
-                            Log Now
-                        </a>
+                        <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}" class="btn btn-sm btn-outline-primary">Log</a>
                     </div>
                     {% endfor %}
                 </div>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Dismiss</button>
-                <a href="{% url 'stocks:alerts' %}" class="btn btn-primary btn-sm">View All Alerts</a>
+                <a href="{% url 'stocks:alerts' %}" class="btn btn-primary btn-sm">All Alerts</a>
             </div>
         </div>
     </div>

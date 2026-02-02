@@ -2,101 +2,46 @@
 {% load stock_filters %}
 {% load static %}
 
-{% block title %}Log Daily Price{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
 {% block extra_css %}<link href="{% static 'css/forms.css' %}" rel="stylesheet">{% endblock %}
-{% block page_title %}Log Daily Price{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-7">
         <div class="card">
-            <div class="card-header">
-                <h2 class="card-title-sm mb-0">{{ page_title }}</h2>
-            </div>
+            <div class="card-header"><h2 class="card-title-sm">OHLCV Data</h2></div>
             <div class="card-body">
-                <!-- Last saved entry helper -->
                 {% if last_entry %}
-                <div class="alert alert-light border small mb-3">
-                    <i class="fa-solid fa-clock me-1"></i>
-                    Last entry: <strong>{{ last_entry.stock.symbol }}</strong> on {{ last_entry.date }}
-                    — Close: {{ last_entry.close|currency }}
+                <div class="mb-3 p-3" style="background: var(--bg-raised); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;">Last Entry</span>
+                    <div class="mono" style="font-size: 13px; color: var(--text-sec); margin-top: 4px;">
+                        {{ last_entry.stock.symbol }} — {{ last_entry.date }} — Close: {{ last_entry.close|currency }}
+                    </div>
                 </div>
                 {% endif %}
-
                 <form method="post" id="dailyPriceForm">
                     {% csrf_token %}
-
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Stock</label>{{ form.stock }}
+                            {% if form.stock.errors %}<div class="invalid-feedback d-block">{{ form.stock.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date</label>{{ form.date }}
+                        </div>
+                        <div class="col-md-3"><label class="form-label">Open</label>{{ form.open }}</div>
+                        <div class="col-md-3"><label class="form-label">High</label>{{ form.high }}</div>
+                        <div class="col-md-3"><label class="form-label">Low</label>{{ form.low }}</div>
+                        <div class="col-md-3"><label class="form-label">Close</label>{{ form.close }}</div>
+                        <div class="col-md-6"><label class="form-label">Volume</label>{{ form.volume }}</div>
+                    </div>
                     {% if form.non_field_errors %}
-                    <div class="alert alert-danger">
-                        {% for error in form.non_field_errors %}
-                        <div>{{ error }}</div>
-                        {% endfor %}
-                    </div>
+                    <div class="alert alert-danger mt-3">{{ form.non_field_errors.0 }}</div>
                     {% endif %}
-
-                    <div class="row g-3 mb-4">
-                        <!-- Stock select + Date -->
-                        <div class="col-md-6">
-                            <label class="form-label">Select Stock</label>
-                            {{ form.stock }}
-                            {% if form.stock.errors %}
-                                <div class="invalid-feedback d-block">{{ form.stock.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Date</label>
-                            {{ form.date }}
-                            {% if form.date.errors %}
-                                <div class="invalid-feedback d-block">{{ form.date.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-
-                        <!-- OHLC in 2×2 grid -->
-                        <div class="col-6">
-                            <label class="form-label">Open</label>
-                            {{ form.open }}
-                            {% if form.open.errors %}
-                                <div class="invalid-feedback d-block">{{ form.open.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">High</label>
-                            {{ form.high }}
-                            {% if form.high.errors %}
-                                <div class="invalid-feedback d-block">{{ form.high.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Low</label>
-                            {{ form.low }}
-                            {% if form.low.errors %}
-                                <div class="invalid-feedback d-block">{{ form.low.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Close</label>
-                            {{ form.close }}
-                            {% if form.close.errors %}
-                                <div class="invalid-feedback d-block">{{ form.close.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Volume -->
-                        <div class="col-md-6">
-                            <label class="form-label">Volume</label>
-                            {{ form.volume }}
-                        </div>
-                    </div>
-
-                    <!-- CTA Buttons -->
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-check me-1"></i> Save Entry
-                        </button>
-                        <button type="submit" name="save_another" value="1" class="btn btn-outline-primary">
-                            <i class="fa-solid fa-rotate-right me-1"></i> Save & Add Another
-                        </button>
-                        <a href="{% url 'stocks:dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check me-1"></i> Save</button>
+                        <button type="submit" name="save_another" value="1" class="btn btn-secondary">Save & Add Another</button>
                     </div>
                 </form>
             </div>
@@ -105,6 +50,4 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
-<script src="{% static 'js/forms.js' %}"></script>
-{% endblock %}
+{% block extra_js %}<script src="{% static 'js/forms.js' %}"></script>{% endblock %}

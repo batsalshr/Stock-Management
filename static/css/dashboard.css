@@ -2,16 +2,36 @@
    DASHBOARD STYLES
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
-/* Allocation chart container */
-.chart-container canvas {
-    max-height: 220px;
+.chart-container canvas { max-height: 220px; }
+
+#portfolioTable tbody tr[data-href] { cursor: pointer; }
+#portfolioTable tbody tr[data-href]:hover { background: var(--surface-hover) !important; }
+
+/* Stock symbol in table */
+.stock-symbol {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-bright);
 }
 
-/* Portfolio table row click */
-#portfolioTable tbody tr[data-href] {
-    cursor: pointer;
+.stock-name {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 1px;
 }
 
-#portfolioTable tbody tr[data-href]:hover {
-    background: var(--primary-light);
+/* P/L pill */
+.pl-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 100px;
 }
+
+.pl-pill.gain { background: var(--gain-bg); color: var(--gain); }
+.pl-pill.loss { background: var(--loss-bg); color: var(--loss); }

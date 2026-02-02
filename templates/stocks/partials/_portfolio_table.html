@@ -1,102 +1,69 @@
 {% load stock_filters %}
-<!-- Portfolio Table -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h2 class="card-title-sm mb-0">Portfolio</h2>
-
-        <!-- Filter tabs -->
         <div class="btn-group btn-group-sm" role="group">
             <a href="{% url 'stocks:dashboard' %}"
-               class="btn {% if type_filter == 'ALL' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-                All
-            </a>
+               class="btn {% if type_filter == 'ALL' %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
             <a href="{% url 'stocks:dashboard' %}?type=IPO"
-               class="btn {% if type_filter == 'IPO' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-                IPO
-            </a>
+               class="btn {% if type_filter == 'IPO' %}btn-primary{% else %}btn-outline-primary{% endif %}">IPO</a>
             <a href="{% url 'stocks:dashboard' %}?type=BOUGHT"
-               class="btn {% if type_filter == 'BOUGHT' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-                Bought
-            </a>
+               class="btn {% if type_filter == 'BOUGHT' %}btn-primary{% else %}btn-outline-primary{% endif %}">Bought</a>
         </div>
     </div>
-
     <div class="card-body p-0">
         {% if stocks %}
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="portfolioTable">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th>Stock</th>
                         <th>Type</th>
                         <th class="text-end">Qty</th>
-                        <th class="text-end">Avg Cost</th>
-                        <th class="text-end">Market Value</th>
+                        <th class="text-end">WACC</th>
+                        <th class="text-end">Mkt Value</th>
                         <th class="text-end">P/L</th>
-                        <th class="text-end">Last Update</th>
-                        <th class="text-center">Actions</th>
+                        <th class="text-end">Updated</th>
+                        <th class="text-center" style="width: 40px;"></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for stock in stocks %}
                     <tr class="cursor-pointer" data-href="{% url 'stocks:stock_detail' stock.pk %}">
                         <td>
-                            <div>
-                                <strong>{{ stock.symbol }}</strong>
-                                <div class="text-secondary small">{{ stock.name }}</div>
-                            </div>
+                            <span class="stock-symbol">{{ stock.symbol }}</span>
+                            <div class="stock-name">{{ stock.name }}</div>
                         </td>
                         <td>
-                            <span class="badge {{ stock.stock_type|stock_type_badge }}">
-                                {{ stock.get_stock_type_display }}
-                            </span>
+                            <span class="badge {{ stock.stock_type|stock_type_badge }}">{{ stock.get_stock_type_display }}</span>
                         </td>
                         <td class="text-end tabnum">{{ stock.total_quantity|format_number }}</td>
                         <td class="text-end tabnum">{{ stock.wacc|currency }}</td>
-                        <td class="text-end tabnum">{{ stock.market_value|currency }}</td>
-                        <td class="text-end tabnum">
-                            <div class="{{ stock.profit_loss|gain_loss_class }}">
+                        <td class="text-end tabnum" style="color: var(--text-bright);">{{ stock.market_value|currency }}</td>
+                        <td class="text-end">
+                            <div class="tabnum {{ stock.profit_loss|gain_loss_class }}" style="font-weight: 600;">
                                 {{ stock.profit_loss|currency }}
                             </div>
-                            <div class="small {{ stock.profit_loss_percent|gain_loss_class }}">
-                                <i class="{{ stock.profit_loss_percent|gain_loss_icon }}" style="font-size: 0.6rem;"></i>
+                            <span class="pl-pill {% if stock.profit_loss >= 0 %}gain{% else %}loss{% endif %}">
+                                <i class="{{ stock.profit_loss_percent|gain_loss_icon }}" style="font-size: 0.55rem;"></i>
                                 {{ stock.profit_loss_percent|percent }}
-                            </div>
+                            </span>
                         </td>
-                        <td class="text-end small text-secondary">
-                            {% if stock.latest_price_date %}
-                                {{ stock.latest_price_date }}
-                            {% else %}
-                                <span class="text-warning">No data</span>
-                            {% endif %}
+                        <td class="text-end" style="font-size: 11px; color: var(--text-dim);">
+                            {% if stock.latest_price_date %}{{ stock.latest_price_date }}
+                            {% else %}<span style="color: var(--warn);">—</span>{% endif %}
                         </td>
                         <td class="text-center">
                             <div class="dropdown">
-                                <button class="btn btn-sm btn-link text-secondary" data-bs-toggle="dropdown">
-                                    <i class="fa-solid fa-ellipsis"></i>
+                                <button class="btn btn-sm btn-link" data-bs-toggle="dropdown" style="color: var(--text-dim);">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" href="{% url 'stocks:stock_detail' stock.pk %}">
-                                            <i class="fa-solid fa-eye me-2"></i>View
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{% url 'stocks:stock_edit' stock.pk %}">
-                                            <i class="fa-solid fa-pen me-2"></i>Edit
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}">
-                                            <i class="fa-solid fa-chart-bar me-2"></i>Log Price
-                                        </a>
-                                    </li>
+                                    <li><a class="dropdown-item" href="{% url 'stocks:stock_detail' stock.pk %}"><i class="fa-solid fa-eye me-2"></i>View</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'stocks:stock_edit' stock.pk %}"><i class="fa-solid fa-pen me-2"></i>Edit</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}"><i class="fa-solid fa-chart-column me-2"></i>Log Price</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item text-danger" href="{% url 'stocks:stock_delete' stock.pk %}">
-                                            <i class="fa-solid fa-trash me-2"></i>Delete
-                                        </a>
-                                    </li>
+                                    <li><a class="dropdown-item text-danger" href="{% url 'stocks:stock_delete' stock.pk %}"><i class="fa-solid fa-trash me-2"></i>Delete</a></li>
                                 </ul>
                             </div>
                         </td>
@@ -106,11 +73,10 @@
             </table>
         </div>
         {% else %}
-        <!-- Empty state -->
         <div class="empty-state text-center py-5">
-            <i class="fa-solid fa-folder-open mb-3" style="font-size: 3rem; color: var(--border);"></i>
-            <h3 class="mb-2">No stocks yet</h3>
-            <p class="text-secondary mb-3">Add your first stock to start tracking your portfolio.</p>
+            <div class="empty-state-icon"><i class="fa-solid fa-folder-open"></i></div>
+            <h3>No stocks yet</h3>
+            <p>Add your first stock to start tracking your portfolio.</p>
             <a href="{% url 'stocks:stock_add' %}" class="btn btn-primary">
                 <i class="fa-solid fa-plus me-1"></i> Add Your First Stock
             </a>

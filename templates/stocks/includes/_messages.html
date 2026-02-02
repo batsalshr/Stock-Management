@@ -1,22 +1,19 @@
-<!-- Convert Django messages to toast notifications -->
 {% if messages %}
 <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
     {% for message in messages %}
-    <div class="toast align-items-center border-0 show
-        {% if message.tags == 'success' %}text-bg-success
-        {% elif message.tags == 'error' %}text-bg-danger
-        {% elif message.tags == 'warning' %}text-bg-warning text-dark
-        {% else %}text-bg-info{% endif %}"
+    <div class="toast align-items-center border-0 show"
+        style="background: var(--surface); border: 1px solid var(--border); color: var(--text);"
         role="alert" data-bs-autohide="true" data-bs-delay="4000">
         <div class="d-flex">
             <div class="toast-body">
-                {% if message.tags == 'success' %}<i class="fa-solid fa-check-circle me-2"></i>
-                {% elif message.tags == 'error' %}<i class="fa-solid fa-exclamation-circle me-2"></i>
-                {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation me-2"></i>
-                {% else %}<i class="fa-solid fa-info-circle me-2"></i>{% endif %}
+                {% if message.tags == 'success' %}<i class="fa-solid fa-check-circle me-2" style="color: var(--gain);"></i>
+                {% elif message.tags == 'error' %}<i class="fa-solid fa-exclamation-circle me-2" style="color: var(--loss);"></i>
+                {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation me-2" style="color: var(--warn);"></i>
+                {% else %}<i class="fa-solid fa-info-circle me-2" style="color: var(--accent);"></i>{% endif %}
                 {{ message }}
             </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"
+                    style="filter: invert(1) grayscale(100%) brightness(200%);"></button>
         </div>
     </div>
     {% endfor %}

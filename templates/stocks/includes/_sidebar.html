@@ -2,40 +2,47 @@
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <div class="sidebar-logo">
-            <i class="fa-solid fa-chart-line"></i>
+            <div class="sidebar-logo-icon">
+                <i class="fa-solid fa-bolt"></i>
+            </div>
             <span class="sidebar-logo-text">StockTracker</span>
         </div>
         <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">
-            <i class="fa-solid fa-bars"></i>
+            <i class="fa-solid fa-chevron-left"></i>
         </button>
     </div>
 
     <nav class="sidebar-nav">
+        <div class="sidebar-section">Overview</div>
         <a href="{% url 'stocks:dashboard' %}"
            class="sidebar-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-            <i class="fa-solid fa-gauge-high"></i>
+            <i class="fa-solid fa-grid-2"></i>
             <span>Dashboard</span>
         </a>
+        <a href="{% url 'stocks:watchlist' %}"
+           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
+            <i class="fa-regular fa-eye"></i>
+            <span>Watchlist</span>
+        </a>
+
+        <div class="sidebar-section">Actions</div>
         <a href="{% url 'stocks:stock_add' %}"
            class="sidebar-item {% if request.resolver_match.url_name == 'stock_add' %}active{% endif %}">
-            <i class="fa-solid fa-plus-circle"></i>
+            <i class="fa-solid fa-plus"></i>
             <span>Add Stock</span>
         </a>
         <a href="{% url 'stocks:daily_price_add' %}"
            class="sidebar-item {% if request.resolver_match.url_name == 'daily_price_add' %}active{% endif %}">
-            <i class="fa-solid fa-chart-bar"></i>
+            <i class="fa-solid fa-chart-column"></i>
             <span>Log Price</span>
         </a>
         <a href="{% url 'stocks:broker_payment_list' %}"
            class="sidebar-item {% if 'broker_payment' in request.resolver_match.url_name %}active{% endif %}">
-            <i class="fa-solid fa-file-invoice-dollar"></i>
-            <span>Broker Payments</span>
+            <i class="fa-solid fa-receipt"></i>
+            <span>Fees & Payments</span>
         </a>
-        <a href="{% url 'stocks:watchlist' %}"
-           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
-            <i class="fa-solid fa-eye"></i>
-            <span>Watchlist</span>
-        </a>
+
+        <div class="sidebar-section">System</div>
         <a href="{% url 'stocks:alerts' %}"
            class="sidebar-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
             <i class="fa-solid fa-bell"></i>
@@ -47,18 +54,19 @@
     </nav>
 
     <div class="sidebar-footer">
-        <!-- Current user -->
-        <div class="sidebar-item" style="cursor: default; opacity: 0.7;">
-            <i class="fa-solid fa-user"></i>
-            <span>{{ request.user.username }}</span>
+        <div class="sidebar-user-info">
+            <div class="sidebar-avatar">{{ request.user.username|first|upper }}</div>
+            <span class="sidebar-username">{{ request.user.username }}</span>
         </div>
+        {% if request.user.is_staff %}
         <a href="{% url 'admin:index' %}" class="sidebar-item" target="_blank">
             <i class="fa-solid fa-gear"></i>
             <span>Admin</span>
         </a>
+        {% endif %}
         <a href="{% url 'logout' %}" class="sidebar-item">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span>Logout</span>
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span>Sign Out</span>
         </a>
     </div>
 </aside>
