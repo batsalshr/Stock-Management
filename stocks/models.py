@@ -59,12 +59,13 @@ class Stock(models.Model):
     name = models.CharField(max_length=150, help_text='Company name')
     symbol = models.CharField(max_length=20, help_text='Ticker symbol (e.g., NABIL)')
     stock_type = models.CharField(max_length=10, choices=STOCK_TYPES, default='BOUGHT')
+    is_favorite = models.BooleanField(default=False, help_text='Mark as favorite')
     notes = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['name']
+        ordering = ['-is_favorite', 'name']
         unique_together = ['user', 'symbol']
 
     def __str__(self):
@@ -141,6 +142,39 @@ class Stock(models.Model):
         if cost == 0:
             return Decimal('0.00')
         return (self.profit_loss_with_fees / cost) * 100
+
+    @property
+    def week_52_high(self):
+        """52-week high price."""
+        from datetime import date, timedelta
+        one_year_ago = date.today() - timedelta(days=365)
+        result = self.daily_prices.filter(date__gte=one_year_ago).aggregate(
+            high=models.Max('high')
+        )['high']
+        return result
+
+    @property
+    def week_52_low(self):
+        """52-week low price."""
+        from datetime import date, timedelta
+        one_year_ago = date.today() - timedelta(days=365)
+        result = self.daily_prices.filter(date__gte=one_year_ago).aggregate(
+            low=models.Min('low')
+        )['low']
+        return result
+
+    @property
+    def week_52_range_position(self):
+        """
+        Where current price sits in 52-week range (0-100%).
+        0% = at 52-week low, 100% = at 52-week high.
+        """
+        high = self.week_52_high
+        low = self.week_52_low
+        current = self.latest_price
+        if not all([high, low, current]) or high == low:
+            return None
+        return float((current - low) / (high - low) * 100)
 
 
 # ─── Transaction ──────────────────────────────────────────────────────

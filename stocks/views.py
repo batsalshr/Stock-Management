@@ -4,7 +4,7 @@ ALL queries are filtered by request.user for data isolation.
 """
 import json
 from decimal import Decimal
-from datetime import date
+from datetime import date, timedelta
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -22,6 +22,8 @@ from .forms import (
 from .utils import (
     get_portfolio_summary, get_allocation_data, get_top_movers,
     get_missing_price_stocks, calculate_ema, get_broker_payment_insights,
+    get_dashboard_summary, get_stock_analysis, get_performance_history,
+    get_daily_change,
 )
 
 
@@ -72,16 +74,27 @@ def dashboard(request):
 
     stocks = list(stocks)
 
-    # Summary uses all non-watchlist stocks for this user
+    # All non-watchlist stocks for summary
     all_stocks = list(
         Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
     )
-    summary = get_portfolio_summary(all_stocks, request.user)
+    
+    # Get favorite stocks with daily change data
+    favorites = []
+    for stock in Stock.objects.filter(user=request.user, is_favorite=True).exclude(stock_type='WATCHLIST'):
+        daily_change, daily_change_pct = get_daily_change(stock)
+        stock.daily_change = daily_change
+        stock.daily_change_pct = daily_change_pct
+        favorites.append(stock)
+    
+    # New dashboard summary (portfolio value, today's change, top/worst performers)
+    summary = get_dashboard_summary(all_stocks, request.user)
     allocation = get_allocation_data(all_stocks)
     movers = get_top_movers(all_stocks)
 
     context = {
         'stocks': stocks,
+        'favorites': favorites,
         'summary': summary,
         'allocation_json': json.dumps(allocation),
         'movers': movers,
@@ -197,6 +210,20 @@ def stock_delete(request, pk):
     return render(request, 'stocks/stock_confirm_delete.html', {'stock': stock})
 
 
+@login_required
+def stock_toggle_favorite(request, pk):
+    """Toggle favorite status of a stock."""
+    stock = get_user_stock_or_404(request, pk)
+    stock.is_favorite = not stock.is_favorite
+    stock.save()
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'is_favorite': stock.is_favorite})
+    
+    messages.success(request, f'{stock.symbol} {"added to" if stock.is_favorite else "removed from"} favorites.')
+    return redirect(request.META.get('HTTP_REFERER', 'stocks:dashboard'))
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # DAILY PRICE
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -227,6 +254,60 @@ def daily_price_add(request):
 
     return render(request, 'stocks/daily_price_form.html', {
         'form': form, 'page_title': 'Log Daily Price', 'last_entry': last_entry,
+    })
+
+
+@login_required
+def quick_log(request):
+    """Batch entry for all stocks at once — spreadsheet style."""
+    stocks = Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
+    today = date.today()
+    
+    if request.method == 'POST':
+        saved_count = 0
+        for stock in stocks:
+            prefix = f'stock_{stock.pk}_'
+            open_val = request.POST.get(f'{prefix}open')
+            high_val = request.POST.get(f'{prefix}high')
+            low_val = request.POST.get(f'{prefix}low')
+            close_val = request.POST.get(f'{prefix}close')
+            volume_val = request.POST.get(f'{prefix}volume', '0')
+            
+            if open_val and high_val and low_val and close_val:
+                try:
+                    DailyPrice.objects.update_or_create(
+                        stock=stock,
+                        date=today,
+                        defaults={
+                            'open': Decimal(open_val),
+                            'high': Decimal(high_val),
+                            'low': Decimal(low_val),
+                            'close': Decimal(close_val),
+                            'volume': int(volume_val) if volume_val else 0,
+                        }
+                    )
+                    saved_count += 1
+                except (ValueError, TypeError):
+                    pass
+        
+        messages.success(request, f'Saved prices for {saved_count} stocks.')
+        return redirect('stocks:dashboard')
+    
+    # Prepare stocks with yesterday's prices for "copy" feature
+    stocks_data = []
+    for stock in stocks:
+        yesterday = stock.daily_prices.exclude(date=today).order_by('-date').first()
+        today_entry = stock.daily_prices.filter(date=today).first()
+        stocks_data.append({
+            'stock': stock,
+            'yesterday': yesterday,
+            'today': today_entry,
+        })
+    
+    return render(request, 'stocks/quick_log.html', {
+        'stocks_data': stocks_data,
+        'today': today,
+        'page_title': 'Quick Log',
     })
 
 
@@ -318,6 +399,73 @@ def watchlist(request):
     stocks = Stock.objects.filter(user=request.user, stock_type='WATCHLIST')
     return render(request, 'stocks/watchlist.html', {
         'stocks': stocks, 'page_title': 'Watchlist',
+    })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ANALYSIS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def analysis(request):
+    """Analysis page for portfolio stocks."""
+    stocks = Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
+    
+    analyses = []
+    for stock in stocks:
+        stock_analysis = get_stock_analysis(stock)
+        analyses.append({
+            'stock': stock,
+            'analysis': stock_analysis,
+        })
+    
+    # Sort by health score (strongest first)
+    analyses.sort(key=lambda x: x['analysis'].get('score', 0) if x['analysis'].get('has_data') else -999, reverse=True)
+    
+    return render(request, 'stocks/analysis.html', {
+        'analyses': analyses,
+        'page_title': 'Portfolio Analysis',
+    })
+
+
+@login_required
+def watchlist_analysis(request):
+    """Analysis page for watchlist stocks."""
+    stocks = Stock.objects.filter(user=request.user, stock_type='WATCHLIST')
+    
+    analyses = []
+    for stock in stocks:
+        stock_analysis = get_stock_analysis(stock)
+        analyses.append({
+            'stock': stock,
+            'analysis': stock_analysis,
+        })
+    
+    analyses.sort(key=lambda x: x['analysis'].get('score', 0) if x['analysis'].get('has_data') else -999, reverse=True)
+    
+    return render(request, 'stocks/watchlist_analysis.html', {
+        'analyses': analyses,
+        'page_title': 'Watchlist Analysis',
+    })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PERFORMANCE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def performance(request):
+    """Historical performance page with investment vs value comparison."""
+    all_stocks = list(Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST'))
+    
+    # Get full portfolio summary (with investment)
+    full_summary = get_portfolio_summary(all_stocks, request.user)
+    
+    # Get performance history for chart
+    history = get_performance_history(request.user, days=60)
+    
+    return render(request, 'stocks/performance.html', {
+        'summary': full_summary,
+        'history_json': json.dumps(history),
+        'page_title': 'Performance',
     })
 
 

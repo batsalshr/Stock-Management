@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+{% load stock_filters %}
+
+{% block title %}Watchlist Analysis — StockTracker{% endblock %}
+{% block extra_css %}
+<style>
+    .analysis-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    .analysis-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-raised);
+    }
+    .analysis-stock-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .health-badge {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 100px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+    .health-badge.gain { background: var(--gain-bg); color: var(--gain); }
+    .health-badge.loss { background: var(--loss-bg); color: var(--loss); }
+    .health-badge.neutral { background: rgba(100,116,139,0.15); color: var(--text-sec); }
+    
+    .analysis-body { padding: 20px; }
+    
+    .indicators-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .indicator-box {
+        background: var(--bg-raised);
+        border-radius: var(--radius-sm);
+        padding: 12px;
+        text-align: center;
+    }
+    .indicator-label {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 4px;
+    }
+    .indicator-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-bright);
+    }
+    
+    .signal-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .signal-item:last-child { border-bottom: none; }
+    .signal-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+    }
+    .signal-icon.bullish { background: var(--gain-bg); color: var(--gain); }
+    .signal-icon.bearish { background: var(--loss-bg); color: var(--loss); }
+    .signal-icon.neutral { background: rgba(100,116,139,0.15); color: var(--text-sec); }
+    
+    .signal-text {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .signal-explanation {
+        font-size: 12px;
+        color: var(--text-sec);
+        margin-top: 2px;
+    }
+    
+    .suggestion-box {
+        background: var(--accent-soft);
+        border-left: 3px solid var(--accent);
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        padding: 12px 16px;
+        margin-top: 16px;
+    }
+    .suggestion-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+    }
+    .suggestion-text {
+        font-size: 13px;
+        color: var(--text);
+    }
+    
+    .no-data-msg {
+        color: var(--text-dim);
+        font-size: 13px;
+        padding: 20px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+{% block page_title %}Watchlist Analysis{% endblock %}
+
+{% block content %}
+{% if analyses %}
+    {% for item in analyses %}
+    <div class="analysis-card">
+        <div class="analysis-header">
+            <div class="analysis-stock-info">
+                <a href="{% url 'stocks:stock_detail' item.stock.pk %}" style="text-decoration: none;">
+                    <span class="stock-symbol" style="font-size: 16px;">{{ item.stock.symbol }}</span>
+                </a>
+                <span style="color: var(--text-sec); font-size: 13px;">{{ item.stock.name }}</span>
+                <span class="badge bg-secondary" style="font-size: 9px;">WATCHING</span>
+            </div>
+            {% if item.analysis.has_data %}
+            <span class="health-badge {{ item.analysis.health_color }}">
+                {{ item.analysis.health_label }}
+            </span>
+            {% endif %}
+        </div>
+        
+        <div class="analysis-body">
+            {% if item.analysis.has_data %}
+            <div class="indicators-grid">
+                <div class="indicator-box">
+                    <div class="indicator-label">Price</div>
+                    <div class="indicator-value">Rs.{{ item.analysis.current_price|floatformat:2 }}</div>
+                </div>
+                <div class="indicator-box">
+                    <div class="indicator-label">EMA 5</div>
+                    <div class="indicator-value">{{ item.analysis.ema5 }}</div>
+                </div>
+                <div class="indicator-box">
+                    <div class="indicator-label">EMA 20</div>
+                    <div class="indicator-value">{{ item.analysis.ema20 }}</div>
+                </div>
+                <div class="indicator-box">
+                    <div class="indicator-label">RSI</div>
+                    <div class="indicator-value {% if item.analysis.rsi > 70 %}text-loss{% elif item.analysis.rsi < 30 %}text-gain{% endif %}">
+                        {{ item.analysis.rsi }}
+                    </div>
+                </div>
+                <div class="indicator-box">
+                    <div class="indicator-label">MACD</div>
+                    <div class="indicator-value {% if item.analysis.macd > 0 %}text-gain{% else %}text-loss{% endif %}">
+                        {{ item.analysis.macd }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="signals-list">
+                {% for signal in item.analysis.signals %}
+                <div class="signal-item">
+                    <div class="signal-icon {{ signal.signal }}">
+                        {% if signal.signal == 'bullish' %}
+                        <i class="fa-solid fa-arrow-up"></i>
+                        {% elif signal.signal == 'bearish' %}
+                        <i class="fa-solid fa-arrow-down"></i>
+                        {% else %}
+                        <i class="fa-solid fa-minus"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="signal-text">{{ signal.text }}</div>
+                        <div class="signal-explanation">{{ signal.explanation }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="suggestion-box">
+                <div class="suggestion-label">AI Suggestion</div>
+                <div class="suggestion-text">{{ item.analysis.suggestion }}</div>
+            </div>
+            {% else %}
+            <div class="no-data-msg">
+                <i class="fa-solid fa-chart-column me-2"></i>
+                {{ item.analysis.message }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <div class="empty-state-icon" style="margin: 0 auto 16px;"><i class="fa-regular fa-eye"></i></div>
+        <h3>Watchlist is empty</h3>
+        <p style="color: var(--text-dim);">Add stocks to your watchlist to see analysis.</p>
+        <a href="{% url 'stocks:stock_add' %}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus me-1"></i> Add to Watchlist
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

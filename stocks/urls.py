@@ -16,11 +16,13 @@ urlpatterns = [
     path('stock/<int:pk>/', views.stock_detail, name='stock_detail'),
     path('stock/<int:pk>/edit/', views.stock_edit, name='stock_edit'),
     path('stock/<int:pk>/delete/', views.stock_delete, name='stock_delete'),
+    path('stock/<int:pk>/toggle-favorite/', views.stock_toggle_favorite, name='stock_toggle_favorite'),
 
     # ── Daily Price ──
     path('daily-price/add/', views.daily_price_add, name='daily_price_add'),
     path('daily-price/<int:pk>/edit/', views.daily_price_edit, name='daily_price_edit'),
     path('daily-price/<int:pk>/delete/', views.daily_price_delete, name='daily_price_delete'),
+    path('quick-log/', views.quick_log, name='quick_log'),
 
     # ── Broker Payments ──
     path('broker-payments/', views.broker_payment_list, name='broker_payment_list'),
@@ -30,6 +32,13 @@ urlpatterns = [
 
     # ── Watchlist ──
     path('watchlist/', views.watchlist, name='watchlist'),
+
+    # ── Analysis ──
+    path('analysis/', views.analysis, name='analysis'),
+    path('watchlist/analysis/', views.watchlist_analysis, name='watchlist_analysis'),
+
+    # ── Performance ──
+    path('performance/', views.performance, name='performance'),
 
     # ── Alerts & Reminders ──
     path('alerts/', views.alerts, name='alerts'),

@@ -14,59 +14,62 @@
 
     <nav class="sidebar-nav">
         <div class="sidebar-section">Overview</div>
-        <a href="{% url 'stocks:dashboard' %}"
+        <a href="{% url 'stocks:dashboard' %}" data-tooltip="Dashboard"
            class="sidebar-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-            <i class="fa-solid fa-grid-2"></i>
+            <i class="fa-solid fa-house"></i>
             <span>Dashboard</span>
         </a>
-        <a href="{% url 'stocks:watchlist' %}"
+        <a href="{% url 'stocks:performance' %}" data-tooltip="Performance"
+           class="sidebar-item {% if request.resolver_match.url_name == 'performance' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Performance</span>
+        </a>
+        <a href="{% url 'stocks:analysis' %}" data-tooltip="Analysis"
+           class="sidebar-item {% if request.resolver_match.url_name == 'analysis' %}active{% endif %}">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span>Analysis</span>
+        </a>
+
+        <div class="sidebar-section">Watchlist</div>
+        <a href="{% url 'stocks:watchlist' %}" data-tooltip="Watchlist"
            class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
             <i class="fa-regular fa-eye"></i>
-            <span>Watchlist</span>
+            <span>Stocks</span>
+        </a>
+        <a href="{% url 'stocks:watchlist_analysis' %}" data-tooltip="Watchlist Analysis"
+           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist_analysis' %}active{% endif %}">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+            <span>Analysis</span>
         </a>
 
         <div class="sidebar-section">Actions</div>
-        <a href="{% url 'stocks:stock_add' %}"
+        <a href="{% url 'stocks:stock_add' %}" data-tooltip="Add Stock"
            class="sidebar-item {% if request.resolver_match.url_name == 'stock_add' %}active{% endif %}">
             <i class="fa-solid fa-plus"></i>
             <span>Add Stock</span>
         </a>
-        <a href="{% url 'stocks:daily_price_add' %}"
+        <a href="{% url 'stocks:quick_log' %}" data-tooltip="Quick Log"
+           class="sidebar-item {% if request.resolver_match.url_name == 'quick_log' %}active{% endif %}">
+            <i class="fa-solid fa-table-cells"></i>
+            <span>Quick Log</span>
+        </a>
+        <a href="{% url 'stocks:daily_price_add' %}" data-tooltip="Single Price"
            class="sidebar-item {% if request.resolver_match.url_name == 'daily_price_add' %}active{% endif %}">
             <i class="fa-solid fa-chart-column"></i>
-            <span>Log Price</span>
+            <span>Single Price</span>
         </a>
-        <a href="{% url 'stocks:broker_payment_list' %}"
+        <a href="{% url 'stocks:broker_payment_list' %}" data-tooltip="Fees & Payments"
            class="sidebar-item {% if 'broker_payment' in request.resolver_match.url_name %}active{% endif %}">
             <i class="fa-solid fa-receipt"></i>
             <span>Fees & Payments</span>
         </a>
-
-        <div class="sidebar-section">System</div>
-        <a href="{% url 'stocks:alerts' %}"
-           class="sidebar-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
-            <i class="fa-solid fa-bell"></i>
-            <span>Alerts</span>
-            {% if missing_price_count > 0 %}
-                <span class="sidebar-badge">{{ missing_price_count }}</span>
-            {% endif %}
-        </a>
     </nav>
 
     <div class="sidebar-footer">
-        <div class="sidebar-user-info">
-            <div class="sidebar-avatar">{{ request.user.username|first|upper }}</div>
-            <span class="sidebar-username">{{ request.user.username }}</span>
-        </div>
-        {% if request.user.is_staff %}
-        <a href="{% url 'admin:index' %}" class="sidebar-item" target="_blank">
-            <i class="fa-solid fa-gear"></i>
-            <span>Admin</span>
-        </a>
-        {% endif %}
-        <a href="{% url 'logout' %}" class="sidebar-item">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            <span>Sign Out</span>
+        <a href="{% url 'stocks:alerts' %}" data-tooltip="Alerts"
+           class="sidebar-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>
+            <span>All Alerts</span>
         </a>
     </div>
 </aside>

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+{% load stock_filters %}
+
+{% block title %}Performance — StockTracker{% endblock %}
+{% block extra_css %}
+<style>
+    .perf-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        text-align: center;
+    }
+    .perf-stat-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 8px;
+    }
+    .perf-stat-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-bright);
+    }
+    .perf-stat-delta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        margin-top: 4px;
+    }
+    .chart-container {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-top: 24px;
+    }
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    .chart-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-sec);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+</style>
+{% endblock %}
+{% block page_title %}Performance{% endblock %}
+
+{% block content %}
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="perf-stat">
+            <div class="perf-stat-label">Total Investment</div>
+            <div class="perf-stat-value">{{ summary.total_investment|currency }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="perf-stat">
+            <div class="perf-stat-label">Current Value</div>
+            <div class="perf-stat-value">{{ summary.current_value|currency }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="perf-stat">
+            <div class="perf-stat-label">Total P/L</div>
+            <div class="perf-stat-value {{ summary.total_gain_loss|gain_loss_class }}">
+                {{ summary.total_gain_loss|currency }}
+            </div>
+            <div class="perf-stat-delta {{ summary.total_gain_loss|gain_loss_class }}">
+                <i class="{{ summary.total_gain_loss|gain_loss_icon }}"></i>
+                {{ summary.total_gain_loss_percent|percent }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fees Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="perf-stat" style="text-align: left;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="perf-stat-label">Total Fees Paid</div>
+                    <div class="perf-stat-value" style="font-size: 18px; color: var(--warn);">
+                        {{ summary.total_fees|currency }}
+                    </div>
+                </div>
+                <a href="{% url 'stocks:broker_payment_list' %}" class="btn btn-sm btn-secondary">
+                    View Details <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart -->
+<div class="chart-container">
+    <div class="chart-header">
+        <span class="chart-title">Portfolio Value (Last 60 Days)</span>
+    </div>
+    <div id="performanceChart" style="height: 300px;"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(function() {
+    const container = document.getElementById('performanceChart');
+    if (!container || typeof LightweightCharts === 'undefined') return;
+    
+    const chart = LightweightCharts.createChart(container, {
+        width: container.clientWidth,
+        height: 300,
+        layout: {
+            background: { type: 'solid', color: '#1A2035' },
+            textColor: '#8892A8',
+            fontFamily: 'JetBrains Mono, monospace',
+            fontSize: 11,
+        },
+        grid: {
+            vertLines: { color: '#1E2840' },
+            horzLines: { color: '#1E2840' },
+        },
+        rightPriceScale: { borderColor: '#2A3452' },
+        timeScale: { borderColor: '#2A3452' },
+    });
+    
+    const areaSeries = chart.addAreaSeries({
+        topColor: 'rgba(108, 99, 255, 0.4)',
+        bottomColor: 'rgba(108, 99, 255, 0.0)',
+        lineColor: '#6C63FF',
+        lineWidth: 2,
+    });
+    
+    const historyData = {{ history_json|safe }};
+    if (historyData && historyData.length > 0) {
+        areaSeries.setData(historyData.map(d => ({
+            time: d.date,
+            value: d.value,
+        })));
+    }
+    
+    window.addEventListener('resize', () => {
+        chart.applyOptions({ width: container.clientWidth });
+    });
+})();
+</script>
+{% endblock %}

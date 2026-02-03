@@ -1,23 +1,22 @@
 <nav class="mobile-nav d-lg-none">
     <a href="{% url 'stocks:dashboard' %}"
        class="mobile-nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-        <i class="fa-solid fa-grid-2"></i>
-        <span>Dashboard</span>
+        <i class="fa-solid fa-house"></i>
+        <span>Home</span>
+    </a>
+    <a href="{% url 'stocks:analysis' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'analysis' %}active{% endif %}">
+        <i class="fa-solid fa-lightbulb"></i>
+        <span>Analysis</span>
+    </a>
+    <a href="{% url 'stocks:quick_log' %}" class="mobile-nav-item mobile-nav-add">
+        <i class="fa-solid fa-plus"></i>
+    </a>
+    <a href="{% url 'stocks:performance' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'performance' %}active{% endif %}">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Performance</span>
     </a>
     <a href="{% url 'stocks:watchlist' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
         <i class="fa-regular fa-eye"></i>
         <span>Watchlist</span>
-    </a>
-    <a href="{% url 'stocks:stock_add' %}" class="mobile-nav-item mobile-nav-add">
-        <i class="fa-solid fa-plus"></i>
-    </a>
-    <a href="{% url 'stocks:alerts' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
-        <i class="fa-solid fa-bell"></i>
-        <span>Alerts</span>
-        {% if missing_price_count > 0 %}<span class="mobile-badge">{{ missing_price_count }}</span>{% endif %}
-    </a>
-    <a href="{% url 'stocks:broker_payment_list' %}" class="mobile-nav-item {% if 'broker_payment' in request.resolver_match.url_name %}active{% endif %}">
-        <i class="fa-solid fa-receipt"></i>
-        <span>Fees</span>
     </a>
 </nav>

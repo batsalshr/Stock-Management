@@ -1,4 +1,5 @@
-<!-- Slim contextual topbar — search only, no repeated sidebar links -->
+{% load stock_filters %}
+<!-- Topbar with alerts dropdown -->
 <header class="topbar">
     <div class="topbar-left">
         <button class="btn btn-link d-lg-none sidebar-toggle-mobile" id="sidebarToggleMobile">
@@ -8,12 +9,78 @@
     </div>
 
     <div class="topbar-right">
+        <!-- Search -->
         <form class="topbar-search d-none d-md-flex" action="{% url 'stocks:dashboard' %}" method="GET">
             <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa-solid fa-search"></i></span>
-                <input type="text" name="q" class="form-control" placeholder="Search stocks..."
-                       value="{{ search_query|default:'' }}">
+                <input type="text" name="q" class="form-control" placeholder="Search stocks..." id="globalSearch"
+                       value="{{ search_query|default:'' }}" autocomplete="off">
             </div>
         </form>
+
+        <!-- Alerts Bell -->
+        <div class="dropdown">
+            <button class="topbar-alert-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="alertsDropdownBtn">
+                <i class="fa-solid fa-bell"></i>
+                {% if missing_price_count > 0 %}
+                <span class="alert-badge">{{ missing_price_count }}</span>
+                {% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end alerts-dropdown" aria-labelledby="alertsDropdownBtn">
+                <div class="alerts-dropdown-header">
+                    <span>Notifications</span>
+                    {% if missing_price_count > 0 %}
+                    <span class="alerts-count">{{ missing_price_count }} pending</span>
+                    {% endif %}
+                </div>
+                <div class="alerts-dropdown-body">
+                    {% if missing_price_stocks %}
+                        {% for stock in missing_price_stocks|slice:":5" %}
+                        <a href="{% url 'stocks:daily_price_add' %}?stock={{ stock.pk }}" class="alert-item">
+                            <div class="alert-item-icon">
+                                <i class="fa-solid fa-chart-column"></i>
+                            </div>
+                            <div class="alert-item-content">
+                                <div class="alert-item-title">{{ stock.symbol }}</div>
+                                <div class="alert-item-text">Missing today's price</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right alert-item-arrow"></i>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="alerts-empty">
+                            <i class="fa-solid fa-check-circle"></i>
+                            <span>All caught up!</span>
+                        </div>
+                    {% endif %}
+                </div>
+                {% if missing_price_count > 0 %}
+                <div class="alerts-dropdown-footer">
+                    <a href="{% url 'stocks:alerts' %}">View all alerts <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- User Menu -->
+        <div class="dropdown">
+            <button class="topbar-user-btn" type="button" data-bs-toggle="dropdown">
+                <div class="topbar-avatar">{{ request.user.username|first|upper }}</div>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end">
+                <div class="dropdown-header" style="color: var(--text-bright); font-weight: 600;">
+                    {{ request.user.username }}
+                </div>
+                {% if request.user.is_staff %}
+                <a class="dropdown-item" href="{% url 'admin:index' %}" target="_blank">
+                    <i class="fa-solid fa-gear me-2"></i>Admin Panel
+                </a>
+                <div class="dropdown-divider"></div>
+                {% endif %}
+                <a class="dropdown-item" href="{% url 'logout' %}">
+                    <i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign Out
+                </a>
+            </div>
+        </div>
     </div>
 </header>

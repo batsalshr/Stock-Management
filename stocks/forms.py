@@ -15,11 +15,12 @@ FORM_TEXTAREA = 'form-control'
 class StockForm(forms.ModelForm):
     class Meta:
         model = Stock
-        fields = ['name', 'symbol', 'stock_type', 'notes']
+        fields = ['name', 'symbol', 'stock_type', 'is_favorite', 'notes']
         widgets = {
             'name': forms.TextInput(attrs={'class': FORM_INPUT, 'placeholder': 'e.g., Nabil Bank Limited'}),
             'symbol': forms.TextInput(attrs={'class': FORM_INPUT, 'placeholder': 'e.g., NABIL'}),
             'stock_type': forms.Select(attrs={'class': FORM_SELECT}),
+            'is_favorite': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'notes': forms.Textarea(attrs={'class': FORM_TEXTAREA, 'rows': 3, 'placeholder': 'Optional notes...'}),
         }
 

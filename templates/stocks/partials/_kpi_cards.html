@@ -1,35 +1,111 @@
 {% load stock_filters %}
 <div class="row g-3 mb-4">
+    <!-- Portfolio Value -->
     <div class="col-sm-6 col-xl-3 fade-up fade-up-1">
         <div class="kpi-card">
-            <div class="kpi-icon purple"><i class="fa-solid fa-wallet"></i></div>
-            <div class="kpi-label">Total Investment</div>
-            <div class="kpi-value">{{ summary.total_investment|currency }}</div>
+            <div class="kpi-top">
+                <div class="kpi-icon purple"><i class="fa-solid fa-coins"></i></div>
+            </div>
+            <div class="kpi-label">Portfolio Value</div>
+            <div class="kpi-value">{{ summary.portfolio_value|currency }}</div>
         </div>
     </div>
+    
+    <!-- Today's Change -->
     <div class="col-sm-6 col-xl-3 fade-up fade-up-2">
-        <div class="kpi-card">
-            <div class="kpi-icon blue"><i class="fa-solid fa-chart-pie"></i></div>
-            <div class="kpi-label">Current Value</div>
-            <div class="kpi-value">{{ summary.current_value|currency }}</div>
+        <div class="kpi-card {% if summary.today_change >= 0 %}gain{% else %}loss{% endif %}">
+            <div class="kpi-top">
+                <div class="kpi-icon {% if summary.today_change >= 0 %}green{% else %}red{% endif %}">
+                    <i class="fa-solid {% if summary.today_change >= 0 %}fa-arrow-trend-up{% else %}fa-arrow-trend-down{% endif %}"></i>
+                </div>
+                <span class="kpi-badge {% if summary.today_change >= 0 %}up{% else %}down{% endif %}">
+                    <i class="{{ summary.today_change|gain_loss_icon }}"></i>
+                    {{ summary.today_change_pct|percent }}
+                </span>
+            </div>
+            <div class="kpi-label">Today's Change</div>
+            <div class="kpi-value">{{ summary.today_change|currency }}</div>
         </div>
     </div>
+    
+    <!-- Top Gainer -->
     <div class="col-sm-6 col-xl-3 fade-up fade-up-3">
-        <div class="kpi-card {% if summary.total_gain_loss >= 0 %}gain{% else %}loss{% endif %}">
-            <div class="kpi-icon green"><i class="fa-solid fa-arrow-trend-up"></i></div>
-            <div class="kpi-label">Total Gain/Loss</div>
-            <div class="kpi-value">{{ summary.total_gain_loss|currency }}</div>
-            <span class="kpi-delta {% if summary.total_gain_loss >= 0 %}up{% else %}down{% endif %}">
-                <i class="{{ summary.total_gain_loss|gain_loss_icon }}"></i>
-                {{ summary.total_gain_loss_percent|percent }}
-            </span>
+        <div class="kpi-card gain">
+            <div class="kpi-top">
+                <div class="kpi-icon green"><i class="fa-solid fa-rocket"></i></div>
+                {% if summary.top_gainer %}
+                <span class="kpi-badge up">
+                    <i class="fa-solid fa-arrow-up"></i>
+                    +{{ summary.top_gainer_pct|floatformat:2 }}%
+                </span>
+                {% endif %}
+            </div>
+            <div class="kpi-label">Top Gainer</div>
+            {% if summary.top_gainer %}
+            <div class="kpi-value" style="font-size: 20px;">{{ summary.top_gainer.symbol }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size: 16px; color: var(--text-dim);">—</div>
+            {% endif %}
         </div>
     </div>
+    
+    <!-- Top Loser -->
     <div class="col-sm-6 col-xl-3 fade-up fade-up-4">
-        <div class="kpi-card">
-            <div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div>
-            <div class="kpi-label">Total Fees Paid</div>
-            <div class="kpi-value">{{ summary.total_fees|currency }}</div>
+        <div class="kpi-card loss">
+            <div class="kpi-top">
+                <div class="kpi-icon red"><i class="fa-solid fa-parachute-box"></i></div>
+                {% if summary.top_loser %}
+                <span class="kpi-badge down">
+                    <i class="fa-solid fa-arrow-down"></i>
+                    {{ summary.top_loser_pct|floatformat:2 }}%
+                </span>
+                {% endif %}
+            </div>
+            <div class="kpi-label">Top Loser</div>
+            {% if summary.top_loser %}
+            <div class="kpi-value" style="font-size: 20px;">{{ summary.top_loser.symbol }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size: 16px; color: var(--text-dim);">—</div>
+            {% endif %}
         </div>
     </div>
 </div>
+
+<!-- Favorites Section (if any) -->
+{% if favorites %}
+<div class="mb-4 fade-up">
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <i class="fa-solid fa-star" style="color: var(--warn);"></i>
+        <h3 class="h3 mb-0">Favorites</h3>
+    </div>
+    <div class="row g-3">
+        {% for stock in favorites %}
+        <div class="col-sm-6 col-lg-4 col-xl-3">
+            <a href="{% url 'stocks:stock_detail' stock.pk %}" class="favorite-card">
+                <div class="favorite-header">
+                    <span class="favorite-symbol">{{ stock.symbol }}</span>
+                    <span class="favorite-change {% if stock.daily_change >= 0 %}up{% else %}down{% endif %}">
+                        <i class="{{ stock.daily_change|gain_loss_icon }}"></i>
+                        {{ stock.daily_change_pct|percent }}
+                    </span>
+                </div>
+                <div class="favorite-price">{{ stock.latest_price|currency }}</div>
+                <div class="favorite-name">{{ stock.name }}</div>
+                {% if stock.week_52_range_position is not None %}
+                <div class="favorite-52w">
+                    <div class="week52-bar">
+                        <div class="week52-fill" style="width: {{ stock.week_52_range_position }}%;"></div>
+                        <div class="week52-marker" style="left: {{ stock.week_52_range_position }}%;"></div>
+                    </div>
+                    <div class="week52-labels">
+                        <span>52W: {{ stock.week_52_low|floatformat:0 }}</span>
+                        <span>{{ stock.week_52_high|floatformat:0 }}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

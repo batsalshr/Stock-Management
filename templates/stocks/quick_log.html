@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+{% load stock_filters %}
+
+{% block title %}Quick Log — StockTracker{% endblock %}
+{% block extra_css %}<link href="{% static 'css/forms.css' %}" rel="stylesheet">{% endblock %}
+{% block page_title %}Quick Log{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="card-title-sm mb-1">Batch Price Entry</h2>
+            <span style="font-size: 12px; color: var(--text-sec);">
+                <i class="fa-regular fa-calendar me-1"></i> {{ today }}
+            </span>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" id="copyYesterday">
+            <i class="fa-solid fa-copy me-1"></i> Copy Yesterday's Prices
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <form method="post" id="quickLogForm">
+            {% csrf_token %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Stock</th>
+                            <th class="text-end" style="width: 100px;">Open</th>
+                            <th class="text-end" style="width: 100px;">High</th>
+                            <th class="text-end" style="width: 100px;">Low</th>
+                            <th class="text-end" style="width: 100px;">Close</th>
+                            <th class="text-end" style="width: 100px;">Volume</th>
+                            <th style="width: 80px;">Yesterday</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stocks_data %}
+                        <tr data-stock-id="{{ item.stock.pk }}"
+                            data-yesterday-open="{% if item.yesterday %}{{ item.yesterday.open }}{% endif %}"
+                            data-yesterday-high="{% if item.yesterday %}{{ item.yesterday.high }}{% endif %}"
+                            data-yesterday-low="{% if item.yesterday %}{{ item.yesterday.low }}{% endif %}"
+                            data-yesterday-close="{% if item.yesterday %}{{ item.yesterday.close }}{% endif %}"
+                            data-yesterday-volume="{% if item.yesterday %}{{ item.yesterday.volume }}{% endif %}">
+                            <td>
+                                <span class="stock-symbol">{{ item.stock.symbol }}</span>
+                                <div class="stock-name">{{ item.stock.name|truncatechars:20 }}</div>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" 
+                                       name="stock_{{ item.stock.pk }}_open" 
+                                       class="form-control form-control-sm text-end tabnum"
+                                       value="{% if item.today %}{{ item.today.open }}{% endif %}"
+                                       placeholder="0.00">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" 
+                                       name="stock_{{ item.stock.pk }}_high" 
+                                       class="form-control form-control-sm text-end tabnum"
+                                       value="{% if item.today %}{{ item.today.high }}{% endif %}"
+                                       placeholder="0.00">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" 
+                                       name="stock_{{ item.stock.pk }}_low" 
+                                       class="form-control form-control-sm text-end tabnum"
+                                       value="{% if item.today %}{{ item.today.low }}{% endif %}"
+                                       placeholder="0.00">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" 
+                                       name="stock_{{ item.stock.pk }}_close" 
+                                       class="form-control form-control-sm text-end tabnum"
+                                       value="{% if item.today %}{{ item.today.close }}{% endif %}"
+                                       placeholder="0.00">
+                            </td>
+                            <td>
+                                <input type="number" min="0" 
+                                       name="stock_{{ item.stock.pk }}_volume" 
+                                       class="form-control form-control-sm text-end tabnum"
+                                       value="{% if item.today %}{{ item.today.volume }}{% endif %}"
+                                       placeholder="0">
+                            </td>
+                            <td class="text-center">
+                                {% if item.yesterday %}
+                                <span class="tabnum" style="font-size: 11px; color: var(--text-dim);">
+                                    {{ item.yesterday.close|currency }}
+                                </span>
+                                {% else %}
+                                <span style="color: var(--text-dim);">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4" style="color: var(--text-dim);">
+                                No stocks to log prices for. <a href="{% url 'stocks:stock_add' %}">Add stocks first.</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if stocks_data %}
+            <div class="p-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid var(--border);">
+                <span style="font-size: 12px; color: var(--text-sec);">
+                    <i class="fa-solid fa-lightbulb me-1"></i>
+                    Tip: Use Tab to move between fields quickly
+                </span>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-check me-1"></i> Save All Prices
+                </button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('copyYesterday')?.addEventListener('click', function() {
+    document.querySelectorAll('tbody tr[data-stock-id]').forEach(row => {
+        const stockId = row.dataset.stockId;
+        const fields = ['open', 'high', 'low', 'close', 'volume'];
+        fields.forEach(field => {
+            const value = row.dataset[`yesterday${field.charAt(0).toUpperCase() + field.slice(1)}`];
+            if (value) {
+                row.querySelector(`input[name="stock_${stockId}_${field}"]`).value = value;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
