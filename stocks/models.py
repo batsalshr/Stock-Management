@@ -9,11 +9,43 @@ Model hierarchy:
       ├─ DailyPrice     → inherits user via Stock FK
       ├─ BrokerPayment  → per user (optional FK to stock & broker)
       └─ StockNote      → inherits user via Stock FK
+    UserProfile     → per user (preferences, settings)
 """
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from decimal import Decimal
+
+
+# ─── UserProfile ─────────────────────────────────────────────────────
+class UserProfile(models.Model):
+    CURRENCY_CHOICES = [
+        ('NPR', 'Nepali Rupee (Rs.)'),
+        ('USD', 'US Dollar ($)'),
+        ('INR', 'Indian Rupee (₹)'),
+    ]
+    
+    DATE_FORMAT_CHOICES = [
+        ('Y-m-d', 'YYYY-MM-DD'),
+        ('d/m/Y', 'DD/MM/YYYY'),
+        ('m/d/Y', 'MM/DD/YYYY'),
+        ('d M Y', 'DD Mon YYYY'),
+    ]
+    
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='profile'
+    )
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='NPR')
+    date_format = models.CharField(max_length=10, choices=DATE_FORMAT_CHOICES, default='Y-m-d')
+    groq_api_key = models.CharField(max_length=255, blank=True, default='')
+    notifications_read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    def __str__(self):
+        return f"{self.user.username}'s profile"
 
 
 # ─── Broker ───────────────────────────────────────────────────────────

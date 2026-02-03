@@ -42,8 +42,20 @@ urlpatterns = [
 
     # ── Alerts & Reminders ──
     path('alerts/', views.alerts, name='alerts'),
+    path('alerts/mark-read/', views.alerts_mark_read, name='alerts_mark_read'),
+
+    # ── Profile & Settings ──
+    path('profile/', views.profile, name='profile'),
+    path('settings/', views.user_settings, name='settings'),
+    path('settings/delete-account/', views.delete_account, name='delete_account'),
 
     # ── API endpoints (JSON for charts) ──
     path('api/stock/<int:pk>/chart/', views.stock_chart_data, name='stock_chart_data'),
     path('api/portfolio/summary/', views.portfolio_summary_api, name='portfolio_summary_api'),
+    
+    # ── AI Assistant ──
+    path('ai/', views.ai_assistant, name='ai_assistant'),
+    path('api/ai/chat/', views.ai_chat_api, name='ai_chat_api'),
+    path('api/ai/stock/<int:pk>/summary/', views.ai_stock_summary_api, name='ai_stock_summary_api'),
+    path('api/ai/briefing/', views.ai_briefing_api, name='ai_briefing_api'),
 ]

@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Assistant — StockTracker{% endblock %}
+
+{% block extra_css %}
+<style>
+.ai-container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 120px);
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.ai-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+}
+
+.ai-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--accent), #10B981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: white;
+}
+
+.ai-title {
+    flex: 1;
+}
+
+.ai-title h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin: 0;
+}
+
+.ai-title p {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 2px 0 0;
+}
+
+.ai-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ai-message {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease;
+}
+
+.ai-message.user {
+    flex-direction: row-reverse;
+}
+
+.ai-message-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.ai-message.assistant .ai-message-avatar {
+    background: linear-gradient(135deg, var(--accent), #10B981);
+    color: white;
+}
+
+.ai-message.user .ai-message-avatar {
+    background: var(--surface-bright);
+    color: var(--text-sec);
+}
+
+.ai-message-content {
+    max-width: 70%;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.ai-message.assistant .ai-message-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.ai-message.user .ai-message-content {
+    background: var(--accent);
+    color: white;
+}
+
+.ai-message-content p {
+    margin: 0 0 8px;
+}
+
+.ai-message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.ai-message-content ul, .ai-message-content ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.ai-message-content li {
+    margin: 4px 0;
+}
+
+.ai-message-content strong {
+    color: var(--text-bright);
+}
+
+.ai-message-content code {
+    background: var(--bg-raised);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+}
+
+.ai-input-area {
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.ai-input-wrapper {
+    display: flex;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px;
+    transition: border-color 0.15s;
+}
+
+.ai-input-wrapper:focus-within {
+    border-color: var(--accent);
+}
+
+.ai-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-bright);
+    font-size: 14px;
+    padding: 8px;
+    outline: none;
+    resize: none;
+    min-height: 24px;
+    max-height: 120px;
+}
+
+.ai-input::placeholder {
+    color: var(--text-dim);
+}
+
+.ai-send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+
+.ai-send-btn:hover {
+    background: var(--accent-hover);
+}
+
+.ai-send-btn:disabled {
+    background: var(--surface-bright);
+    color: var(--text-dim);
+    cursor: not-allowed;
+}
+
+.ai-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ai-suggestion {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--text-sec);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.ai-suggestion:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.ai-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.ai-loading-dots {
+    display: flex;
+    gap: 4px;
+}
+
+.ai-loading-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.ai-loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+.ai-loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+
+.ai-not-configured {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.ai-not-configured-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+}
+
+.ai-not-configured h3 {
+    color: var(--text-bright);
+    margin-bottom: 8px;
+}
+
+.ai-not-configured p {
+    color: var(--text-sec);
+    font-size: 14px;
+    max-width: 400px;
+    margin: 0 auto 20px;
+}
+
+.ai-not-configured code {
+    background: var(--bg-raised);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    display: block;
+    margin: 12px auto;
+    max-width: 400px;
+}
+
+.ai-disclaimer {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-top: 8px;
+}
+</style>
+{% endblock %}
+
+{% block page_title %}AI Assistant{% endblock %}
+
+{% block content %}
+<div class="ai-container">
+    {% if ai_configured %}
+    <div class="ai-header">
+        <div class="ai-avatar">
+            <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="ai-title">
+            <h2>Portfolio Assistant</h2>
+            <p>Powered by Llama 3 70B • Ask anything about your stocks</p>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" id="getBriefingBtn">
+            <i class="fa-solid fa-newspaper me-1"></i> Get Briefing
+        </button>
+    </div>
+    
+    <div class="ai-messages" id="aiMessages">
+        <div class="ai-message assistant">
+            <div class="ai-message-avatar">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="ai-message-content">
+                <p>Hello! I'm your portfolio assistant. I can help you:</p>
+                <ul>
+                    <li>Analyze your stocks and portfolio</li>
+                    <li>Explain technical indicators (RSI, MACD, EMA)</li>
+                    <li>Answer questions about your holdings</li>
+                    <li>Provide insights and suggestions</li>
+                </ul>
+                <p>What would you like to know?</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="ai-input-area">
+        <div class="ai-input-wrapper">
+            <textarea class="ai-input" id="aiInput" placeholder="Ask about your portfolio..." rows="1"></textarea>
+            <button class="ai-send-btn" id="aiSendBtn">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+        
+        <div class="ai-suggestions">
+            <span class="ai-suggestion" data-msg="How is my portfolio doing overall?">Portfolio overview</span>
+            <span class="ai-suggestion" data-msg="Which stock should I be watching closely?">What to watch</span>
+            <span class="ai-suggestion" data-msg="Explain my best performing stock">Best performer</span>
+            <span class="ai-suggestion" data-msg="What does RSI mean and how do I use it?">Explain RSI</span>
+            <span class="ai-suggestion" data-msg="Is my portfolio diversified enough?">Diversification check</span>
+        </div>
+        
+        <p class="ai-disclaimer">
+            <i class="fa-solid fa-info-circle me-1"></i>
+            AI responses are for informational purposes only. Not financial advice.
+        </p>
+    </div>
+    
+    {% else %}
+    <div class="ai-not-configured">
+        <div class="ai-not-configured-icon">
+            <i class="fa-solid fa-key"></i>
+        </div>
+        <h3>AI Assistant Not Configured</h3>
+        <p>To use the AI assistant, you need to add your Groq API key to the settings.</p>
+        
+        <p><strong>Steps to set up:</strong></p>
+        <ol style="text-align: left; max-width: 400px; margin: 0 auto 20px; color: var(--text-sec); font-size: 13px;">
+            <li>Go to <a href="https://console.groq.com" target="_blank">console.groq.com</a></li>
+            <li>Create a free account</li>
+            <li>Generate an API key</li>
+            <li>Add to your Django settings:</li>
+        </ol>
+        
+        <code>GROQ_API_KEY = "gsk_your_api_key_here"</code>
+        
+        <p style="margin-top: 20px;">
+            <a href="https://console.groq.com" target="_blank" class="btn btn-primary">
+                <i class="fa-solid fa-external-link me-1"></i> Get Free API Key
+            </a>
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const messagesContainer = document.getElementById('aiMessages');
+    const input = document.getElementById('aiInput');
+    const sendBtn = document.getElementById('aiSendBtn');
+    const suggestions = document.querySelectorAll('.ai-suggestion');
+    const briefingBtn = document.getElementById('getBriefingBtn');
+    
+    if (!messagesContainer) return;
+    
+    // Auto-resize textarea
+    input.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+    
+    // Send on Enter (Shift+Enter for new line)
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    
+    sendBtn.addEventListener('click', sendMessage);
+    
+    // Suggestion clicks
+    suggestions.forEach(s => {
+        s.addEventListener('click', function() {
+            input.value = this.dataset.msg;
+            sendMessage();
+        });
+    });
+    
+    // Briefing button
+    if (briefingBtn) {
+        briefingBtn.addEventListener('click', function() {
+            input.value = "Give me a daily briefing of my portfolio";
+            sendMessage();
+        });
+    }
+    
+    function sendMessage() {
+        const message = input.value.trim();
+        if (!message) return;
+        
+        // Add user message
+        addMessage(message, 'user');
+        input.value = '';
+        input.style.height = 'auto';
+        
+        // Show loading
+        const loadingId = addLoading();
+        
+        // Disable input
+        sendBtn.disabled = true;
+        input.disabled = true;
+        
+        // Send to API
+        fetch('{% url "stocks:ai_chat_api" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(r => r.json())
+        .then(data => {
+            removeLoading(loadingId);
+            
+            if (data.success) {
+                addMessage(data.response, 'assistant');
+            } else {
+                addMessage('Sorry, I encountered an error: ' + data.error, 'assistant');
+            }
+        })
+        .catch(err => {
+            removeLoading(loadingId);
+            addMessage('Sorry, something went wrong. Please try again.', 'assistant');
+        })
+        .finally(() => {
+            sendBtn.disabled = false;
+            input.disabled = false;
+            input.focus();
+        });
+    }
+    
+    function addMessage(text, role) {
+        const div = document.createElement('div');
+        div.className = 'ai-message ' + role;
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'ai-message-avatar';
+        avatar.innerHTML = role === 'assistant' 
+            ? '<i class="fa-solid fa-robot"></i>' 
+            : '<i class="fa-solid fa-user"></i>';
+        
+        const content = document.createElement('div');
+        content.className = 'ai-message-content';
+        
+        // Simple markdown-like formatting
+        let html = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n- /g, '</p><ul><li>')
+            .replace(/\n(\d+)\. /g, '</p><ol><li>');
+        
+        // Wrap in paragraph
+        if (!html.startsWith('<')) html = '<p>' + html;
+        if (!html.endsWith('>')) html += '</p>';
+        
+        // Fix list endings
+        html = html.replace(/<\/p><ul>/g, '<ul>').replace(/<\/p><ol>/g, '<ol>');
+        
+        content.innerHTML = html;
+        
+        div.appendChild(avatar);
+        div.appendChild(content);
+        messagesContainer.appendChild(div);
+        
+        // Scroll to bottom
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    function addLoading() {
+        const id = 'loading-' + Date.now();
+        const div = document.createElement('div');
+        div.className = 'ai-message assistant';
+        div.id = id;
+        div.innerHTML = `
+            <div class="ai-message-avatar">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="ai-message-content">
+                <div class="ai-loading">
+                    <div class="ai-loading-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                    Thinking...
+                </div>
+            </div>
+        `;
+        messagesContainer.appendChild(div);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        return id;
+    }
+    
+    function removeLoading(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+});
+</script>
+{% endblock %}

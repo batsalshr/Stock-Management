@@ -14,7 +14,7 @@ from django.contrib import messages
 from django.http import JsonResponse, Http404
 from django.db.models import Q
 
-from .models import Stock, Transaction, DailyPrice, BrokerPayment, StockNote
+from .models import Stock, Transaction, DailyPrice, BrokerPayment, StockNote, UserProfile
 from .forms import (
     StockForm, TransactionForm, DailyPriceForm,
     BrokerPaymentForm, StockNoteForm,
@@ -475,8 +475,112 @@ def performance(request):
 @login_required
 def alerts(request):
     missing = get_missing_price_stocks(request.user)
+    
+    # Mark notifications as read
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    from django.utils import timezone
+    profile.notifications_read_at = timezone.now()
+    profile.save()
+    
     return render(request, 'stocks/alerts.html', {
         'missing_stocks': missing, 'page_title': 'Reminders & Alerts',
+    })
+
+
+@login_required
+def alerts_mark_read(request):
+    """Mark all alerts as read."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    from django.utils import timezone
+    profile.notifications_read_at = timezone.now()
+    profile.save()
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True})
+    return redirect('stocks:alerts')
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PROFILE & SETTINGS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def profile(request):
+    """User profile page — account info and password change."""
+    from django.contrib.auth.forms import PasswordChangeForm
+    from django.contrib.auth import update_session_auth_hash
+    
+    password_form = PasswordChangeForm(request.user)
+    
+    if request.method == 'POST':
+        if 'update_profile' in request.POST:
+            # Update basic info
+            email = request.POST.get('email', '').strip()
+            first_name = request.POST.get('first_name', '').strip()
+            last_name = request.POST.get('last_name', '').strip()
+            
+            request.user.email = email
+            request.user.first_name = first_name
+            request.user.last_name = last_name
+            request.user.save()
+            messages.success(request, 'Profile updated successfully.')
+            return redirect('stocks:profile')
+        
+        elif 'change_password' in request.POST:
+            password_form = PasswordChangeForm(request.user, request.POST)
+            if password_form.is_valid():
+                user = password_form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, 'Password changed successfully.')
+                return redirect('stocks:profile')
+    
+    return render(request, 'stocks/profile.html', {
+        'password_form': password_form,
+        'page_title': 'Profile',
+    })
+
+
+@login_required
+def user_settings(request):
+    """User settings page — preferences and API keys."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    
+    if request.method == 'POST':
+        # Update preferences
+        currency = request.POST.get('currency', 'NPR')
+        date_format = request.POST.get('date_format', 'Y-m-d')
+        groq_api_key = request.POST.get('groq_api_key', '').strip()
+        
+        profile.currency = currency
+        profile.date_format = date_format
+        profile.groq_api_key = groq_api_key
+        profile.save()
+        
+        messages.success(request, 'Settings saved successfully.')
+        return redirect('stocks:settings')
+    
+    return render(request, 'stocks/settings.html', {
+        'profile': profile,
+        'page_title': 'Settings',
+    })
+
+
+@login_required
+def delete_account(request):
+    """Delete user account permanently."""
+    if request.method == 'POST':
+        confirm = request.POST.get('confirm', '')
+        if confirm == request.user.username:
+            user = request.user
+            from django.contrib.auth import logout
+            logout(request)
+            user.delete()
+            messages.success(request, 'Your account has been deleted.')
+            return redirect('login')
+        else:
+            messages.error(request, 'Username confirmation did not match.')
+    
+    return render(request, 'stocks/delete_account.html', {
+        'page_title': 'Delete Account',
     })
 
 
@@ -544,3 +648,69 @@ def portfolio_summary_api(request):
         'allocation': allocation,
         'summary': {k: float(v) for k, v in summary.items()},
     })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# AI ASSISTANT
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def ai_assistant(request):
+    """AI Assistant chat page."""
+    from .ai_service import get_groq_client
+    
+    ai_configured = get_groq_client(request.user) is not None
+    
+    return render(request, 'stocks/ai_assistant.html', {
+        'page_title': 'AI Assistant',
+        'ai_configured': ai_configured,
+    })
+
+
+@login_required
+def ai_chat_api(request):
+    """API endpoint for AI chat."""
+    import json
+    from .ai_service import chat_with_ai
+    
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'POST required'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        message = data.get('message', '').strip()
+        stock_id = data.get('stock_id')
+        
+        if not message:
+            return JsonResponse({'success': False, 'error': 'Message required'})
+        
+        # Get specific stock if provided
+        stock = None
+        if stock_id:
+            stock = Stock.objects.filter(pk=stock_id, user=request.user).first()
+        
+        result = chat_with_ai(message, request.user, stock=stock)
+        return JsonResponse(result)
+    
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'Invalid JSON'}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@login_required
+def ai_stock_summary_api(request, pk):
+    """Get AI summary for a specific stock."""
+    from .ai_service import get_ai_stock_summary
+    
+    stock = get_user_stock_or_404(request, pk)
+    result = get_ai_stock_summary(stock)
+    return JsonResponse(result)
+
+
+@login_required 
+def ai_briefing_api(request):
+    """Get daily portfolio briefing."""
+    from .ai_service import get_ai_portfolio_briefing
+    
+    result = get_ai_portfolio_briefing(request.user)
+    return JsonResponse(result)

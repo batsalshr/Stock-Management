@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Profile — StockTracker{% endblock %}
+
+{% block page_title %}Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, var(--surface) 0%, var(--bg-raised) 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+    }
+    
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), #10B981);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 700;
+        color: white;
+        flex-shrink: 0;
+    }
+    
+    .profile-info h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-bright);
+        margin: 0 0 4px;
+    }
+    
+    .profile-info p {
+        color: var(--text-dim);
+        margin: 0;
+        font-size: 14px;
+    }
+    
+    .profile-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 100px;
+        margin-top: 8px;
+    }
+    
+    .profile-badge.admin {
+        background: var(--accent-glow);
+        color: var(--accent);
+    }
+    
+    .profile-badge.user {
+        background: var(--surface-bright);
+        color: var(--text-sec);
+    }
+    
+    .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    
+    @media (max-width: 768px) {
+        .stat-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        text-align: center;
+    }
+    
+    .stat-card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        margin: 0 auto 12px;
+    }
+    
+    .stat-card-icon.purple { background: var(--accent-glow); color: var(--accent); }
+    .stat-card-icon.blue { background: rgba(59,130,246,0.12); color: #3B82F6; }
+    .stat-card-icon.green { background: var(--gain-bg); color: var(--gain); }
+    .stat-card-icon.orange { background: var(--warn-bg); color: var(--warn); }
+    
+    .stat-card-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-bright);
+    }
+    
+    .stat-card-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-top: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div class="profile-header">
+    <div class="profile-avatar">{{ request.user.username|first|upper }}</div>
+    <div class="profile-info">
+        <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+        <p>@{{ request.user.username }} · Member since {{ request.user.date_joined|date:"F Y" }}</p>
+        {% if request.user.is_staff %}
+            <span class="profile-badge admin"><i class="fa-solid fa-shield-halved"></i> Administrator</span>
+        {% else %}
+            <span class="profile-badge user"><i class="fa-solid fa-user"></i> User</span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-card-icon purple"><i class="fa-solid fa-chart-line"></i></div>
+        <div class="stat-card-value">{{ request.user.stocks.count }}</div>
+        <div class="stat-card-label">Stocks</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon blue"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+        <div class="stat-card-value">{{ request.user.stocks.count }}+</div>
+        <div class="stat-card-label">Transactions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon green"><i class="fa-solid fa-calendar"></i></div>
+        <div class="stat-card-value">{{ request.user.date_joined|date:"M 'y" }}</div>
+        <div class="stat-card-label">Joined</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon orange"><i class="fa-solid fa-clock"></i></div>
+        <div class="stat-card-value">{{ request.user.last_login|date:"d M"|default:"—" }}</div>
+        <div class="stat-card-label">Last Login</div>
+    </div>
+</div>
+
+<!-- Forms Row -->
+<div class="row g-4">
+    <!-- Account Info -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title-sm mb-0">
+                    <i class="fa-solid fa-user me-2"></i>Account Information
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="update_profile" value="1">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-control" value="{{ request.user.username }}" disabled>
+                        <div class="form-text">Username cannot be changed.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               value="{{ request.user.email }}" placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="first_name">First Name</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" 
+                                   value="{{ request.user.first_name }}" placeholder="First name">
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="last_name">Last Name</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" 
+                                   value="{{ request.user.last_name }}" placeholder="Last name">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-save me-1"></i> Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Change Password -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title-sm mb-0">
+                    <i class="fa-solid fa-key me-2"></i>Change Password
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="change_password" value="1">
+                    
+                    <div class="mb-3">
+                        <label class="form-label" for="old_password">Current Password</label>
+                        <input type="password" class="form-control" id="old_password" 
+                               name="old_password" placeholder="••••••••">
+                        {% if password_form.old_password.errors %}
+                            <div class="text-danger small mt-1">{{ password_form.old_password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password1">New Password</label>
+                        <input type="password" class="form-control" id="new_password1" 
+                               name="new_password1" placeholder="••••••••">
+                        {% if password_form.new_password1.errors %}
+                            <div class="text-danger small mt-1">{{ password_form.new_password1.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password2">Confirm New Password</label>
+                        <input type="password" class="form-control" id="new_password2" 
+                               name="new_password2" placeholder="••••••••">
+                        {% if password_form.new_password2.errors %}
+                            <div class="text-danger small mt-1">{{ password_form.new_password2.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-lock me-1"></i> Update Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% load static %}
+<!-- Floating AI Chat Button & Window -->
+<div class="ai-chat-widget" id="aiChatWidget">
+    <!-- Floating Button -->
+    <button class="ai-chat-fab" id="aiChatFab" title="AI Assistant">
+        <i class="fa-solid fa-robot"></i>
+        <span class="ai-chat-fab-label">Ask AI</span>
+    </button>
+    
+    <!-- Chat Window -->
+    <div class="ai-chat-window" id="aiChatWindow">
+        <div class="ai-chat-header">
+            <div class="ai-chat-header-info">
+                <div class="ai-chat-header-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <div class="ai-chat-header-title">Portfolio Assistant</div>
+                    <div class="ai-chat-header-status">
+                        <span class="ai-chat-status-dot"></span>
+                        Powered by Llama 3
+                    </div>
+                </div>
+            </div>
+            <button class="ai-chat-close" id="aiChatClose">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <!-- Welcome message -->
+            <div class="ai-chat-msg ai-chat-msg-assistant">
+                <div class="ai-chat-msg-content">
+                    <p>👋 Hi! I can help you analyze your portfolio. Try asking:</p>
+                    <ul>
+                        <li>"How is my portfolio doing?"</li>
+                        <li>"Explain NABIL's signals"</li>
+                        <li>"What should I watch?"</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="ai-chat-suggestions" id="aiChatSuggestions">
+            <button class="ai-chat-suggestion" data-msg="How is my portfolio doing?">Portfolio overview</button>
+            <button class="ai-chat-suggestion" data-msg="Which stock should I watch?">What to watch</button>
+            <button class="ai-chat-suggestion" data-msg="Give me a daily briefing">Daily briefing</button>
+        </div>
+        
+        <div class="ai-chat-input-area">
+            <textarea class="ai-chat-input" id="aiChatInput" placeholder="Ask about your stocks..." rows="1"></textarea>
+            <button class="ai-chat-send" id="aiChatSend">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const widget = document.getElementById('aiChatWidget');
+    const fab = document.getElementById('aiChatFab');
+    const window_ = document.getElementById('aiChatWindow');
+    const closeBtn = document.getElementById('aiChatClose');
+    const messagesContainer = document.getElementById('aiChatMessages');
+    const input = document.getElementById('aiChatInput');
+    const sendBtn = document.getElementById('aiChatSend');
+    const suggestions = document.querySelectorAll('.ai-chat-suggestion');
+    const suggestionsContainer = document.getElementById('aiChatSuggestions');
+    
+    if (!fab) return;
+    
+    // Toggle chat window
+    fab.addEventListener('click', function() {
+        widget.classList.toggle('open');
+        if (widget.classList.contains('open')) {
+            input.focus();
+        }
+    });
+    
+    closeBtn.addEventListener('click', function() {
+        widget.classList.remove('open');
+    });
+    
+    // Close on escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && widget.classList.contains('open')) {
+            widget.classList.remove('open');
+        }
+    });
+    
+    // Auto-resize textarea
+    input.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+    });
+    
+    // Send on Enter
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    
+    sendBtn.addEventListener('click', sendMessage);
+    
+    // Suggestion clicks
+    suggestions.forEach(s => {
+        s.addEventListener('click', function() {
+            input.value = this.dataset.msg;
+            sendMessage();
+        });
+    });
+    
+    function sendMessage() {
+        const message = input.value.trim();
+        if (!message) return;
+        
+        // Hide suggestions after first message
+        suggestionsContainer.style.display = 'none';
+        
+        // Add user message
+        addMessage(message, 'user');
+        input.value = '';
+        input.style.height = 'auto';
+        
+        // Show loading
+        const loadingEl = addLoading();
+        
+        // Disable input
+        sendBtn.disabled = true;
+        input.disabled = true;
+        
+        // Send to API
+        fetch('{% url "stocks:ai_chat_api" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(r => r.json())
+        .then(data => {
+            loadingEl.remove();
+            
+            if (data.success) {
+                addMessage(data.response, 'assistant');
+            } else {
+                addMessage('Sorry, I encountered an error: ' + data.error, 'assistant');
+            }
+        })
+        .catch(err => {
+            loadingEl.remove();
+            addMessage('Sorry, something went wrong. Please try again.', 'assistant');
+        })
+        .finally(() => {
+            sendBtn.disabled = false;
+            input.disabled = false;
+            input.focus();
+        });
+    }
+    
+    function addMessage(text, role) {
+        const div = document.createElement('div');
+        div.className = 'ai-chat-msg ai-chat-msg-' + role;
+        
+        const content = document.createElement('div');
+        content.className = 'ai-chat-msg-content';
+        
+        // Simple markdown formatting
+        let html = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>');
+        
+        if (!html.startsWith('<')) html = '<p>' + html;
+        if (!html.endsWith('>')) html += '</p>';
+        
+        content.innerHTML = html;
+        div.appendChild(content);
+        messagesContainer.appendChild(div);
+        
+        // Scroll to bottom
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    function addLoading() {
+        const div = document.createElement('div');
+        div.className = 'ai-chat-msg ai-chat-msg-assistant ai-chat-loading';
+        div.innerHTML = `
+            <div class="ai-chat-msg-content">
+                <div class="ai-chat-typing">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        `;
+        messagesContainer.appendChild(div);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        return div;
+    }
+});
+</script>

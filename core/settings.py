@@ -100,3 +100,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # ─── Default Auto Field ──────────────────────────────────────────────
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ─── AI Integration (Groq) ───────────────────────────────────────────
+# Get your free API key from https://console.groq.com
+GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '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')

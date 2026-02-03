@@ -66,10 +66,37 @@
     </nav>
 
     <div class="sidebar-footer">
-        <a href="{% url 'stocks:alerts' %}" data-tooltip="Alerts"
-           class="sidebar-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
-            <i class="fa-solid fa-bell"></i>
-            <span>All Alerts</span>
-        </a>
+        <div class="sidebar-user-menu dropup">
+            <button class="sidebar-user-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="sidebar-avatar">{{ request.user.username|first|upper }}</div>
+                <span class="sidebar-username">{{ request.user.username }}</span>
+                <i class="fa-solid fa-chevron-up sidebar-user-chevron"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark sidebar-dropdown">
+                <li>
+                    <a class="dropdown-item" href="{% url 'stocks:profile' %}">
+                        <i class="fa-solid fa-user me-2"></i>Profile
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'stocks:settings' %}">
+                        <i class="fa-solid fa-gear me-2"></i>Settings
+                    </a>
+                </li>
+                {% if request.user.is_staff %}
+                <li>
+                    <a class="dropdown-item" href="{% url 'admin:index' %}" target="_blank">
+                        <i class="fa-solid fa-shield-halved me-2"></i>Admin
+                    </a>
+                </li>
+                {% endif %}
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item text-danger" href="{% url 'logout' %}">
+                        <i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign Out
+                    </a>
+                </li>
+            </ul>
+        </div>
     </div>
 </aside>

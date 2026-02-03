@@ -149,16 +149,72 @@
     padding: 8px;
 }
 
-.sidebar-footer .sidebar-item {
-    font-size: 12px;
+.sidebar-user-menu {
+    position: relative;
 }
 
-.sidebar-user-info {
+.sidebar-user-btn {
     display: flex;
     align-items: center;
     gap: 10px;
+    width: 100%;
     padding: 10px 12px;
-    margin-bottom: 4px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+}
+
+.sidebar-user-btn:hover {
+    background: var(--surface-hover);
+}
+
+.sidebar-user-chevron {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--text-dim);
+    transition: transform 0.2s;
+}
+
+.sidebar-user-menu.show .sidebar-user-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-dropdown {
+    width: calc(var(--sidebar-w) - 16px);
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    padding: 6px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3) !important;
+}
+
+.sidebar-dropdown .dropdown-item {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--text-sec);
+}
+
+.sidebar-dropdown .dropdown-item:hover {
+    background: var(--surface-hover);
+    color: var(--text-bright);
+}
+
+.sidebar-dropdown .dropdown-item.text-danger:hover {
+    background: var(--loss-bg);
+    color: var(--loss);
+}
+
+.sidebar-dropdown .dropdown-divider {
+    border-color: var(--border);
+    margin: 6px 0;
+}
+
+.sidebar-footer .sidebar-item {
+    font-size: 12px;
 }
 
 .sidebar-avatar {

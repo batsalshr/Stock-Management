@@ -5,100 +5,181 @@
 {% block title %}Performance — StockTracker{% endblock %}
 {% block extra_css %}
 <style>
+    .perf-hero {
+        background: linear-gradient(135deg, var(--surface) 0%, var(--bg-raised) 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+        margin-bottom: 24px;
+    }
+    
+    .perf-hero-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 42px;
+        font-weight: 700;
+        color: var(--text-bright);
+        line-height: 1;
+        margin-bottom: 8px;
+    }
+    
+    .perf-hero-label {
+        font-size: 13px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+    
+    .perf-hero-change {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 12px;
+        padding: 8px 16px;
+        border-radius: 100px;
+    }
+    
+    .perf-hero-change.up { background: var(--gain-bg); color: var(--gain); }
+    .perf-hero-change.down { background: var(--loss-bg); color: var(--loss); }
+    
+    .perf-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    
     .perf-stat {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 24px;
-        text-align: center;
+        padding: 20px;
     }
+    
     .perf-stat-label {
         font-size: 11px;
         font-weight: 600;
         color: var(--text-dim);
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
         margin-bottom: 8px;
     }
+    
     .perf-stat-value {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 24px;
+        font-size: 20px;
         font-weight: 700;
         color: var(--text-bright);
     }
-    .perf-stat-delta {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
+    
+    .perf-stat-sub {
+        font-size: 12px;
+        color: var(--text-dim);
         margin-top: 4px;
     }
+    
+    .perf-stat-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+    
+    .perf-stat-icon.purple { background: var(--accent-glow); color: var(--accent); }
+    .perf-stat-icon.blue { background: rgba(59,130,246,0.12); color: #3B82F6; }
+    .perf-stat-icon.green { background: var(--gain-bg); color: var(--gain); }
+    .perf-stat-icon.orange { background: var(--warn-bg); color: var(--warn); }
+    
     .chart-container {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 20px;
-        margin-top: 24px;
+        padding: 24px;
     }
+    
     .chart-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 16px;
+        margin-bottom: 20px;
     }
+    
     .chart-title {
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 600;
-        color: var(--text-sec);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        color: var(--text-bright);
+    }
+    
+    .chart-title-sub {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 2px;
     }
 </style>
 {% endblock %}
 {% block page_title %}Performance{% endblock %}
 
 {% block content %}
-<!-- Summary Stats -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="perf-stat">
-            <div class="perf-stat-label">Total Investment</div>
-            <div class="perf-stat-value">{{ summary.total_investment|currency }}</div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="perf-stat">
-            <div class="perf-stat-label">Current Value</div>
-            <div class="perf-stat-value">{{ summary.current_value|currency }}</div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="perf-stat">
-            <div class="perf-stat-label">Total P/L</div>
-            <div class="perf-stat-value {{ summary.total_gain_loss|gain_loss_class }}">
-                {{ summary.total_gain_loss|currency }}
-            </div>
-            <div class="perf-stat-delta {{ summary.total_gain_loss|gain_loss_class }}">
+<!-- Hero Section - Current Value -->
+<div class="perf-hero">
+    <div class="row align-items-center">
+        <div class="col-lg-6">
+            <div class="perf-hero-label">Current Portfolio Value</div>
+            <div class="perf-hero-value">{{ summary.current_value|currency }}</div>
+            <div class="perf-hero-change {% if summary.total_gain_loss >= 0 %}up{% else %}down{% endif %}">
                 <i class="{{ summary.total_gain_loss|gain_loss_icon }}"></i>
-                {{ summary.total_gain_loss_percent|percent }}
+                {{ summary.total_gain_loss|currency }} ({{ summary.total_gain_loss_percent|percent }})
+            </div>
+        </div>
+        <div class="col-lg-6 mt-4 mt-lg-0">
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="perf-stat-label">You Invested</div>
+                    <div class="perf-stat-value">{{ summary.total_investment|currency }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="perf-stat-label">Total Profit</div>
+                    <div class="perf-stat-value {{ summary.total_gain_loss|gain_loss_class }}">
+                        {{ summary.total_gain_loss|currency }}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Fees Summary -->
-<div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="perf-stat" style="text-align: left;">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <div class="perf-stat-label">Total Fees Paid</div>
-                    <div class="perf-stat-value" style="font-size: 18px; color: var(--warn);">
-                        {{ summary.total_fees|currency }}
-                    </div>
-                </div>
-                <a href="{% url 'stocks:broker_payment_list' %}" class="btn btn-sm btn-secondary">
-                    View Details <i class="fa-solid fa-arrow-right ms-1"></i>
-                </a>
-            </div>
+<!-- Quick Stats -->
+<div class="perf-stats">
+    <div class="perf-stat">
+        <div class="perf-stat-icon purple"><i class="fa-solid fa-wallet"></i></div>
+        <div class="perf-stat-label">Total Invested</div>
+        <div class="perf-stat-value">{{ summary.total_investment|currency }}</div>
+    </div>
+    
+    <div class="perf-stat">
+        <div class="perf-stat-icon blue"><i class="fa-solid fa-chart-pie"></i></div>
+        <div class="perf-stat-label">Current Value</div>
+        <div class="perf-stat-value">{{ summary.current_value|currency }}</div>
+    </div>
+    
+    <div class="perf-stat">
+        <div class="perf-stat-icon green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+        <div class="perf-stat-label">Total Return</div>
+        <div class="perf-stat-value {{ summary.total_gain_loss|gain_loss_class }}">{{ summary.total_gain_loss_percent|percent }}</div>
+    </div>
+    
+    <div class="perf-stat">
+        <div class="perf-stat-icon orange"><i class="fa-solid fa-receipt"></i></div>
+        <div class="perf-stat-label">Fees Paid</div>
+        <div class="perf-stat-value" style="color: var(--warn);">{{ summary.total_fees|currency }}</div>
+        <div class="perf-stat-sub">
+            <a href="{% url 'stocks:broker_payment_list' %}" style="color: var(--accent);">View details →</a>
         </div>
     </div>
 </div>
@@ -106,9 +187,12 @@
 <!-- Chart -->
 <div class="chart-container">
     <div class="chart-header">
-        <span class="chart-title">Portfolio Value (Last 60 Days)</span>
+        <div>
+            <div class="chart-title">Portfolio Value Over Time</div>
+            <div class="chart-title-sub">Last 60 days of price data</div>
+        </div>
     </div>
-    <div id="performanceChart" style="height: 300px;"></div>
+    <div id="performanceChart" style="height: 350px;"></div>
 </div>
 {% endblock %}
 
@@ -121,9 +205,9 @@
     
     const chart = LightweightCharts.createChart(container, {
         width: container.clientWidth,
-        height: 300,
+        height: 350,
         layout: {
-            background: { type: 'solid', color: '#1A2035' },
+            background: { type: 'solid', color: 'transparent' },
             textColor: '#8892A8',
             fontFamily: 'JetBrains Mono, monospace',
             fontSize: 11,
@@ -134,6 +218,10 @@
         },
         rightPriceScale: { borderColor: '#2A3452' },
         timeScale: { borderColor: '#2A3452' },
+        crosshair: {
+            vertLine: { color: '#6C63FF', width: 1, style: 2 },
+            horzLine: { color: '#6C63FF', width: 1, style: 2 },
+        },
     });
     
     const areaSeries = chart.addAreaSeries({
@@ -149,6 +237,16 @@
             time: d.date,
             value: d.value,
         })));
+        
+        // Add current value marker
+        const lastValue = historyData[historyData.length - 1].value;
+        areaSeries.setMarkers([{
+            time: historyData[historyData.length - 1].date,
+            position: 'inBar',
+            color: '#6C63FF',
+            shape: 'circle',
+            size: 1,
+        }]);
     }
     
     window.addEventListener('resize', () => {

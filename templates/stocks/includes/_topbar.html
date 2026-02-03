@@ -9,7 +9,8 @@
     </div>
 
     <div class="topbar-right">
-        <!-- Search -->
+        <!-- Search (only on dashboard) -->
+        {% if request.resolver_match.url_name == 'dashboard' %}
         <form class="topbar-search d-none d-md-flex" action="{% url 'stocks:dashboard' %}" method="GET">
             <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa-solid fa-search"></i></span>
@@ -17,13 +18,15 @@
                        value="{{ search_query|default:'' }}" autocomplete="off">
             </div>
         </form>
+        {% endif %}
 
         <!-- Alerts Bell -->
         <div class="dropdown">
-            <button class="topbar-alert-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="alertsDropdownBtn">
+            <button class="topbar-alert-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="alertsDropdownBtn"
+                    onclick="markAlertsRead()">
                 <i class="fa-solid fa-bell"></i>
-                {% if missing_price_count > 0 %}
-                <span class="alert-badge">{{ missing_price_count }}</span>
+                {% if unread_alerts_count > 0 %}
+                <span class="alert-badge" id="alertBadge">{{ unread_alerts_count }}</span>
                 {% endif %}
             </button>
             <div class="dropdown-menu dropdown-menu-end alerts-dropdown" aria-labelledby="alertsDropdownBtn">
@@ -67,20 +70,49 @@
             <button class="topbar-user-btn" type="button" data-bs-toggle="dropdown">
                 <div class="topbar-avatar">{{ request.user.username|first|upper }}</div>
             </button>
-            <div class="dropdown-menu dropdown-menu-end">
-                <div class="dropdown-header" style="color: var(--text-bright); font-weight: 600;">
-                    {{ request.user.username }}
-                </div>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <div class="dropdown-header" style="color: var(--text-bright); font-weight: 600;">
+                        {{ request.user.username }}
+                    </div>
+                </li>
+                <li><a class="dropdown-item" href="{% url 'stocks:profile' %}">
+                    <i class="fa-solid fa-user me-2"></i>Profile
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'stocks:settings' %}">
+                    <i class="fa-solid fa-gear me-2"></i>Settings
+                </a></li>
                 {% if request.user.is_staff %}
-                <a class="dropdown-item" href="{% url 'admin:index' %}" target="_blank">
-                    <i class="fa-solid fa-gear me-2"></i>Admin Panel
-                </a>
-                <div class="dropdown-divider"></div>
+                <li><a class="dropdown-item" href="{% url 'admin:index' %}" target="_blank">
+                    <i class="fa-solid fa-shield-halved me-2"></i>Admin Panel
+                </a></li>
                 {% endif %}
-                <a class="dropdown-item" href="{% url 'logout' %}">
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">
                     <i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign Out
-                </a>
-            </div>
+                </a></li>
+            </ul>
         </div>
     </div>
 </header>
+
+<script>
+function markAlertsRead() {
+    // Remove badge when dropdown is opened
+    const badge = document.getElementById('alertBadge');
+    if (badge) {
+        setTimeout(() => {
+            badge.style.display = 'none';
+        }, 500);
+    }
+    
+    // Mark as read on server
+    fetch('{% url "stocks:alerts_mark_read" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    });
+}
+</script>
