@@ -108,3 +108,14 @@ def format_number(value):
         return f"{int(value):,}"
     except (ValueError, TypeError):
         return str(value)
+
+
+@register.filter
+def sector_color(index):
+    """Return color for sector chart based on index."""
+    colors = ['#6C63FF', '#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6']
+    try:
+        idx = int(index) - 1
+        return colors[idx % len(colors)]
+    except (ValueError, TypeError):
+        return colors[0]

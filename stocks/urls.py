@@ -58,4 +58,19 @@ urlpatterns = [
     path('api/ai/chat/', views.ai_chat_api, name='ai_chat_api'),
     path('api/ai/stock/<int:pk>/summary/', views.ai_stock_summary_api, name='ai_stock_summary_api'),
     path('api/ai/briefing/', views.ai_briefing_api, name='ai_briefing_api'),
+    
+    # ── NEPSE Data Fetching ──
+    path('fetch-prices/', views.fetch_prices, name='fetch_prices'),
+    path('api/fetch-prices/', views.fetch_prices_api, name='fetch_prices_api'),
+    path('api/market-status/', views.market_status_api, name='market_status_api'),
+    
+    # ── Price Alerts ──
+    path('alerts/price/', views.price_alerts, name='price_alerts'),
+    path('alerts/price/add/', views.price_alert_add, name='price_alert_add'),
+    path('alerts/price/<int:pk>/delete/', views.price_alert_delete, name='price_alert_delete'),
+    path('alerts/price/<int:pk>/toggle/', views.price_alert_toggle, name='price_alert_toggle'),
+    path('api/alerts/check/', views.check_alerts_api, name='check_alerts_api'),
+    
+    # ── Analytics ──
+    path('analytics/', views.analytics, name='analytics'),
 ]

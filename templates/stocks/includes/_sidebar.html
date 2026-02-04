@@ -13,7 +13,7 @@
     </div>
 
     <nav class="sidebar-nav">
-        <div class="sidebar-section">Overview</div>
+        <div class="sidebar-section">Portfolio</div>
         <a href="{% url 'stocks:dashboard' %}" data-tooltip="Dashboard"
            class="sidebar-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
             <i class="fa-solid fa-house"></i>
@@ -24,22 +24,27 @@
             <i class="fa-solid fa-chart-line"></i>
             <span>Performance</span>
         </a>
-        <a href="{% url 'stocks:analysis' %}" data-tooltip="Analysis"
-           class="sidebar-item {% if request.resolver_match.url_name == 'analysis' %}active{% endif %}">
-            <i class="fa-solid fa-lightbulb"></i>
-            <span>Analysis</span>
+        <a href="{% url 'stocks:analytics' %}" data-tooltip="Analytics"
+           class="sidebar-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Analytics</span>
         </a>
 
-        <div class="sidebar-section">Watchlist</div>
-        <a href="{% url 'stocks:watchlist' %}" data-tooltip="Watchlist"
-           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
-            <i class="fa-regular fa-eye"></i>
-            <span>Stocks</span>
+        <div class="sidebar-section">Insights</div>
+        <a href="{% url 'stocks:analysis' %}" data-tooltip="Technical Analysis"
+           class="sidebar-item {% if request.resolver_match.url_name == 'analysis' %}active{% endif %}">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span>Signals</span>
         </a>
-        <a href="{% url 'stocks:watchlist_analysis' %}" data-tooltip="Watchlist Analysis"
-           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist_analysis' %}active{% endif %}">
-            <i class="fa-solid fa-magnifying-glass-chart"></i>
-            <span>Analysis</span>
+        <a href="{% url 'stocks:price_alerts' %}" data-tooltip="Price Alerts"
+           class="sidebar-item {% if request.resolver_match.url_name == 'price_alerts' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>
+            <span>Alerts</span>
+        </a>
+        <a href="{% url 'stocks:watchlist' %}" data-tooltip="Watchlist"
+           class="sidebar-item {% if request.resolver_match.url_name == 'watchlist' or request.resolver_match.url_name == 'watchlist_analysis' %}active{% endif %}">
+            <i class="fa-regular fa-eye"></i>
+            <span>Watchlist</span>
         </a>
 
         <div class="sidebar-section">Actions</div>
@@ -53,15 +58,10 @@
             <i class="fa-solid fa-table-cells"></i>
             <span>Quick Log</span>
         </a>
-        <a href="{% url 'stocks:daily_price_add' %}" data-tooltip="Single Price"
-           class="sidebar-item {% if request.resolver_match.url_name == 'daily_price_add' %}active{% endif %}">
-            <i class="fa-solid fa-chart-column"></i>
-            <span>Single Price</span>
-        </a>
         <a href="{% url 'stocks:broker_payment_list' %}" data-tooltip="Fees & Payments"
            class="sidebar-item {% if 'broker_payment' in request.resolver_match.url_name %}active{% endif %}">
             <i class="fa-solid fa-receipt"></i>
-            <span>Fees & Payments</span>
+            <span>Fees</span>
         </a>
     </nav>
 

@@ -14,7 +14,7 @@ from django.contrib import messages
 from django.http import JsonResponse, Http404
 from django.db.models import Q
 
-from .models import Stock, Transaction, DailyPrice, BrokerPayment, StockNote, UserProfile
+from .models import Stock, Transaction, DailyPrice, BrokerPayment, StockNote, UserProfile, PriceAlert
 from .forms import (
     StockForm, TransactionForm, DailyPriceForm,
     BrokerPaymentForm, StockNoteForm,
@@ -714,3 +714,324 @@ def ai_briefing_api(request):
     
     result = get_ai_portfolio_briefing(request.user)
     return JsonResponse(result)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NEPSE DATA FETCHING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def fetch_prices(request):
+    """Fetch latest prices from NEPSE (Merolagani/ShareSansar)."""
+    from .nepse_service import update_stock_prices, get_market_status
+    
+    if request.method == 'POST':
+        results = update_stock_prices(request.user)
+        
+        if results['success'] > 0:
+            messages.success(request, f"Updated {results['success']} stock(s) successfully!")
+        
+        if results['failed']:
+            messages.warning(request, f"Failed to fetch: {', '.join(results['failed'])}")
+        
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse(results)
+        
+        return redirect('stocks:dashboard')
+    
+    # GET request - show status
+    market_status = get_market_status()
+    return JsonResponse(market_status)
+
+
+@login_required
+def fetch_prices_api(request):
+    """API endpoint for fetching prices."""
+    from .nepse_service import update_stock_prices, get_market_status
+    
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    
+    results = update_stock_prices(request.user)
+    results['market_status'] = get_market_status()
+    
+    return JsonResponse(results)
+
+
+@login_required
+def market_status_api(request):
+    """Get current market status."""
+    from .nepse_service import get_market_status
+    return JsonResponse(get_market_status())
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PRICE ALERTS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def price_alerts(request):
+    """Price alerts management page."""
+    alerts = PriceAlert.objects.filter(user=request.user).select_related('stock')
+    active_alerts = alerts.filter(is_active=True, is_triggered=False)
+    triggered_alerts = alerts.filter(is_triggered=True)[:10]
+    
+    stocks = Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST')
+    
+    return render(request, 'stocks/price_alerts.html', {
+        'active_alerts': active_alerts,
+        'triggered_alerts': triggered_alerts,
+        'stocks': stocks,
+        'alert_types': PriceAlert.ALERT_TYPES,
+        'page_title': 'Price Alerts',
+    })
+
+
+@login_required
+def price_alert_add(request):
+    """Add a new price alert."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    
+    try:
+        stock_id = request.POST.get('stock')
+        alert_type = request.POST.get('alert_type')
+        threshold = request.POST.get('threshold')
+        
+        stock = Stock.objects.get(pk=stock_id, user=request.user)
+        
+        alert = PriceAlert.objects.create(
+            user=request.user,
+            stock=stock,
+            alert_type=alert_type,
+            threshold=Decimal(threshold) if threshold else None,
+        )
+        
+        messages.success(request, f'Alert created for {stock.symbol}')
+        
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': True, 'id': alert.pk})
+        
+    except Exception as e:
+        messages.error(request, f'Error creating alert: {str(e)}')
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': str(e)})
+    
+    return redirect('stocks:price_alerts')
+
+
+@login_required
+def price_alert_delete(request, pk):
+    """Delete a price alert."""
+    alert = get_object_or_404(PriceAlert, pk=pk, user=request.user)
+    alert.delete()
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True})
+    
+    messages.success(request, 'Alert deleted')
+    return redirect('stocks:price_alerts')
+
+
+@login_required
+def price_alert_toggle(request, pk):
+    """Toggle alert active status."""
+    alert = get_object_or_404(PriceAlert, pk=pk, user=request.user)
+    alert.is_active = not alert.is_active
+    alert.save()
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True, 'is_active': alert.is_active})
+    
+    return redirect('stocks:price_alerts')
+
+
+@login_required
+def check_alerts_api(request):
+    """Check all active alerts for the user."""
+    alerts = PriceAlert.objects.filter(
+        user=request.user,
+        is_active=True,
+        is_triggered=False
+    ).select_related('stock')
+    
+    triggered = []
+    
+    for alert in alerts:
+        is_triggered, value = alert.check_alert()
+        if is_triggered:
+            alert.trigger(value)
+            triggered.append({
+                'id': alert.pk,
+                'stock': alert.stock.symbol,
+                'type': alert.get_alert_type_display(),
+                'value': float(value) if value else None,
+            })
+    
+    return JsonResponse({
+        'checked': alerts.count(),
+        'triggered': triggered,
+    })
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PORTFOLIO ANALYTICS
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@login_required
+def analytics(request):
+    """Advanced portfolio analytics page."""
+    stocks = list(Stock.objects.filter(user=request.user).exclude(stock_type='WATCHLIST'))
+    
+    if not stocks:
+        return render(request, 'stocks/analytics.html', {
+            'page_title': 'Analytics',
+            'has_data': False,
+        })
+    
+    # Calculate analytics
+    analytics_data = calculate_portfolio_analytics(stocks, request.user)
+    
+    return render(request, 'stocks/analytics.html', {
+        'page_title': 'Analytics',
+        'has_data': True,
+        'analytics': analytics_data,
+        'analytics_json': json.dumps(analytics_data, default=str),
+    })
+
+
+def calculate_portfolio_analytics(stocks, user):
+    """Calculate comprehensive portfolio analytics."""
+    from .utils import get_portfolio_summary
+    from decimal import Decimal
+    
+    summary = get_portfolio_summary(stocks, user)
+    total_value = summary['current_value']
+    
+    # Sector allocation (simplified - based on stock name patterns)
+    sectors = {}
+    sector_keywords = {
+        'Banking': ['bank', 'nabil', 'nic', 'sanima', 'mega', 'global', 'citizens', 'prime', 'sunrise', 'everest', 'himalayan', 'kumari', 'laxmi', 'machhapuchchhre', 'siddhartha'],
+        'Finance': ['finance', 'capital', 'merchant', 'leasing'],
+        'Insurance': ['insurance', 'life', 'lic', 'prudential', 'gurans'],
+        'Hydropower': ['hydro', 'power', 'electricity', 'jal', 'energy'],
+        'Hotels': ['hotel', 'resort', 'tourism'],
+        'Manufacturing': ['cement', 'steel', 'plastic', 'bottlers', 'unilever', 'dairy'],
+        'Trading': ['trading', 'import', 'export'],
+        'Development Bank': ['development', 'bikas'],
+        'Microfinance': ['microfinance', 'laghubitta'],
+    }
+    
+    for stock in stocks:
+        name_lower = stock.name.lower()
+        symbol_lower = stock.symbol.lower()
+        found_sector = 'Others'
+        
+        for sector, keywords in sector_keywords.items():
+            if any(kw in name_lower or kw in symbol_lower for kw in keywords):
+                found_sector = sector
+                break
+        
+        market_val = float(stock.market_value)
+        sectors[found_sector] = sectors.get(found_sector, 0) + market_val
+    
+    # Sector percentages
+    sector_data = []
+    for sector, value in sorted(sectors.items(), key=lambda x: -x[1]):
+        pct = (value / float(total_value) * 100) if total_value else 0
+        sector_data.append({
+            'name': sector,
+            'value': round(value, 2),
+            'percentage': round(pct, 2),
+        })
+    
+    # Concentration risk (top holding percentage)
+    stock_allocations = []
+    for stock in stocks:
+        market_val = float(stock.market_value)
+        pct = (market_val / float(total_value) * 100) if total_value else 0
+        stock_allocations.append({
+            'symbol': stock.symbol,
+            'name': stock.name,
+            'value': round(market_val, 2),
+            'percentage': round(pct, 2),
+            'profit_loss': float(stock.profit_loss),
+            'profit_loss_pct': float(stock.profit_loss_percent),
+        })
+    
+    stock_allocations.sort(key=lambda x: -x['percentage'])
+    
+    # Concentration metrics
+    top_holding_pct = stock_allocations[0]['percentage'] if stock_allocations else 0
+    top_3_pct = sum(s['percentage'] for s in stock_allocations[:3])
+    
+    # Risk score (0-100, higher = riskier)
+    risk_factors = []
+    
+    # Concentration risk
+    if top_holding_pct > 50:
+        risk_factors.append(('High concentration', 30))
+    elif top_holding_pct > 30:
+        risk_factors.append(('Moderate concentration', 15))
+    
+    # Diversification
+    if len(sectors) < 3:
+        risk_factors.append(('Low sector diversity', 20))
+    elif len(sectors) < 5:
+        risk_factors.append(('Moderate sector diversity', 10))
+    
+    # Number of stocks
+    if len(stocks) < 3:
+        risk_factors.append(('Too few stocks', 15))
+    
+    risk_score = min(100, sum(r[1] for r in risk_factors))
+    
+    if risk_score < 30:
+        risk_label = 'Low'
+        risk_color = 'gain'
+    elif risk_score < 60:
+        risk_label = 'Medium'
+        risk_color = 'warn'
+    else:
+        risk_label = 'High'
+        risk_color = 'loss'
+    
+    # Performance metrics
+    total_invested = float(summary['total_investment'])
+    total_pl = float(summary['total_gain_loss'])
+    total_pl_pct = float(summary['total_gain_loss_percent'])
+    
+    # Winners vs losers
+    winners = [s for s in stock_allocations if s['profit_loss'] > 0]
+    losers = [s for s in stock_allocations if s['profit_loss'] < 0]
+    
+    # Best and worst performers
+    best_performer = max(stock_allocations, key=lambda x: x['profit_loss_pct']) if stock_allocations else None
+    worst_performer = min(stock_allocations, key=lambda x: x['profit_loss_pct']) if stock_allocations else None
+    
+    return {
+        'summary': {
+            'total_invested': round(total_invested, 2),
+            'current_value': round(float(total_value), 2),
+            'total_pl': round(total_pl, 2),
+            'total_pl_pct': round(total_pl_pct, 2),
+            'num_stocks': len(stocks),
+            'num_sectors': len(sectors),
+        },
+        'sectors': sector_data,
+        'stocks': stock_allocations,
+        'concentration': {
+            'top_holding': stock_allocations[0] if stock_allocations else None,
+            'top_holding_pct': round(top_holding_pct, 2),
+            'top_3_pct': round(top_3_pct, 2),
+        },
+        'risk': {
+            'score': risk_score,
+            'label': risk_label,
+            'color': risk_color,
+            'factors': risk_factors,
+        },
+        'performance': {
+            'winners': len(winners),
+            'losers': len(losers),
+            'best': best_performer,
+            'worst': worst_performer,
+        },
+    }

@@ -48,6 +48,154 @@ class UserProfile(models.Model):
         return f"{self.user.username}'s profile"
 
 
+# ─── PriceAlert ──────────────────────────────────────────────────────
+class PriceAlert(models.Model):
+    ALERT_TYPES = [
+        ('PRICE_ABOVE', 'Price goes above'),
+        ('PRICE_BELOW', 'Price goes below'),
+        ('CHANGE_UP', 'Daily change up %'),
+        ('CHANGE_DOWN', 'Daily change down %'),
+        ('RSI_ABOVE', 'RSI goes above'),
+        ('RSI_BELOW', 'RSI goes below'),
+        ('EMA_CROSS_UP', 'EMA 5 crosses above EMA 20'),
+        ('EMA_CROSS_DOWN', 'EMA 5 crosses below EMA 20'),
+        ('VOLUME_SPIKE', 'Volume spike (2x average)'),
+        ('52W_HIGH', 'Near 52-week high'),
+        ('52W_LOW', 'Near 52-week low'),
+    ]
+    
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='price_alerts'
+    )
+    stock = models.ForeignKey(
+        'Stock',
+        on_delete=models.CASCADE,
+        related_name='alerts'
+    )
+    alert_type = models.CharField(max_length=20, choices=ALERT_TYPES)
+    threshold = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        null=True, blank=True,
+        help_text='Threshold value for price/percentage alerts'
+    )
+    is_active = models.BooleanField(default=True)
+    is_triggered = models.BooleanField(default=False)
+    triggered_at = models.DateTimeField(null=True, blank=True)
+    triggered_value = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"{self.stock.symbol} — {self.get_alert_type_display()} {self.threshold or ''}"
+    
+    def check_alert(self):
+        """Check if alert condition is met. Returns (triggered, value) tuple."""
+        from .utils import calculate_rsi, calculate_ema
+        
+        stock = self.stock
+        current_price = stock.latest_price
+        
+        if not current_price:
+            return False, None
+        
+        if self.alert_type == 'PRICE_ABOVE':
+            if current_price >= self.threshold:
+                return True, current_price
+        
+        elif self.alert_type == 'PRICE_BELOW':
+            if current_price <= self.threshold:
+                return True, current_price
+        
+        elif self.alert_type == 'CHANGE_UP':
+            prices = list(stock.daily_prices.order_by('-date')[:2])
+            if len(prices) >= 2:
+                change_pct = ((prices[0].close - prices[1].close) / prices[1].close) * 100
+                if change_pct >= self.threshold:
+                    return True, change_pct
+        
+        elif self.alert_type == 'CHANGE_DOWN':
+            prices = list(stock.daily_prices.order_by('-date')[:2])
+            if len(prices) >= 2:
+                change_pct = ((prices[0].close - prices[1].close) / prices[1].close) * 100
+                if change_pct <= -self.threshold:
+                    return True, change_pct
+        
+        elif self.alert_type == 'RSI_ABOVE':
+            prices = list(stock.daily_prices.order_by('date').values_list('close', flat=True))
+            if len(prices) >= 14:
+                rsi = calculate_rsi([float(p) for p in prices])[-1]
+                if rsi and rsi >= float(self.threshold):
+                    return True, Decimal(str(round(rsi, 2)))
+        
+        elif self.alert_type == 'RSI_BELOW':
+            prices = list(stock.daily_prices.order_by('date').values_list('close', flat=True))
+            if len(prices) >= 14:
+                rsi = calculate_rsi([float(p) for p in prices])[-1]
+                if rsi and rsi <= float(self.threshold):
+                    return True, Decimal(str(round(rsi, 2)))
+        
+        elif self.alert_type == 'EMA_CROSS_UP':
+            prices = list(stock.daily_prices.order_by('date').values_list('close', flat=True))
+            if len(prices) >= 20:
+                closes = [float(p) for p in prices]
+                ema5 = calculate_ema(closes, 5)
+                ema20 = calculate_ema(closes, 20)
+                if ema5[-1] and ema20[-1] and ema5[-2] and ema20[-2]:
+                    # Cross up: EMA5 was below EMA20, now above
+                    if ema5[-2] <= ema20[-2] and ema5[-1] > ema20[-1]:
+                        return True, current_price
+        
+        elif self.alert_type == 'EMA_CROSS_DOWN':
+            prices = list(stock.daily_prices.order_by('date').values_list('close', flat=True))
+            if len(prices) >= 20:
+                closes = [float(p) for p in prices]
+                ema5 = calculate_ema(closes, 5)
+                ema20 = calculate_ema(closes, 20)
+                if ema5[-1] and ema20[-1] and ema5[-2] and ema20[-2]:
+                    # Cross down: EMA5 was above EMA20, now below
+                    if ema5[-2] >= ema20[-2] and ema5[-1] < ema20[-1]:
+                        return True, current_price
+        
+        elif self.alert_type == 'VOLUME_SPIKE':
+            volumes = list(stock.daily_prices.order_by('-date')[:21].values_list('volume', flat=True))
+            if len(volumes) >= 2:
+                today_vol = volumes[0]
+                avg_vol = sum(volumes[1:]) / len(volumes[1:]) if volumes[1:] else 0
+                if avg_vol > 0 and today_vol >= avg_vol * 2:
+                    return True, Decimal(str(today_vol))
+        
+        elif self.alert_type == '52W_HIGH':
+            high = stock.week_52_high
+            if high and current_price:
+                pct_from_high = (current_price / high) * 100
+                if pct_from_high >= 95:  # Within 5% of 52W high
+                    return True, current_price
+        
+        elif self.alert_type == '52W_LOW':
+            low = stock.week_52_low
+            if low and current_price:
+                pct_from_low = (current_price / low) * 100
+                if pct_from_low <= 105:  # Within 5% of 52W low
+                    return True, current_price
+        
+        return False, None
+    
+    def trigger(self, value):
+        """Mark alert as triggered."""
+        from django.utils import timezone
+        self.is_triggered = True
+        self.triggered_at = timezone.now()
+        self.triggered_value = value
+        self.save()
+
+
 # ─── Broker ───────────────────────────────────────────────────────────
 class Broker(models.Model):
     user = models.ForeignKey(

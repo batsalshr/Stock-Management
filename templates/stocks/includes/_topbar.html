@@ -9,6 +9,19 @@
     </div>
 
     <div class="topbar-right">
+        <!-- Market Status & Refresh (only on dashboard) -->
+        {% if request.resolver_match.url_name == 'dashboard' %}
+        <div class="market-status-container d-none d-md-flex align-items-center gap-2">
+            <span class="market-status" id="marketStatus">
+                <span class="market-dot"></span>
+                <span class="market-text">Loading...</span>
+            </span>
+            <button class="btn btn-sm btn-outline-primary refresh-btn" id="refreshPricesBtn" title="Fetch latest prices from NEPSE">
+                <i class="fa-solid fa-rotate" id="refreshIcon"></i>
+            </button>
+        </div>
+        {% endif %}
+        
         <!-- Search (only on dashboard) -->
         {% if request.resolver_match.url_name == 'dashboard' %}
         <form class="topbar-search d-none d-md-flex" action="{% url 'stocks:dashboard' %}" method="GET">
@@ -115,4 +128,57 @@ function markAlertsRead() {
         }
     });
 }
+
+// Market Status & Refresh
+document.addEventListener('DOMContentLoaded', function() {
+    const marketStatus = document.getElementById('marketStatus');
+    const refreshBtn = document.getElementById('refreshPricesBtn');
+    
+    // Fetch market status
+    if (marketStatus) {
+        fetch('{% url "stocks:market_status_api" %}')
+            .then(r => r.json())
+            .then(data => {
+                marketStatus.className = 'market-status ' + data.status;
+                marketStatus.querySelector('.market-text').textContent = data.message;
+            })
+            .catch(() => {
+                marketStatus.querySelector('.market-text').textContent = 'Unknown';
+            });
+    }
+    
+    // Refresh prices button
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function() {
+            refreshBtn.classList.add('loading');
+            refreshBtn.disabled = true;
+            
+            fetch('{% url "stocks:fetch_prices_api" %}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success > 0) {
+                    // Reload page to show updated prices
+                    location.reload();
+                } else if (data.failed && data.failed.length > 0) {
+                    alert('Failed to fetch: ' + data.failed.join(', '));
+                } else {
+                    alert('No stocks to update');
+                }
+            })
+            .catch(err => {
+                alert('Error fetching prices');
+            })
+            .finally(() => {
+                refreshBtn.classList.remove('loading');
+                refreshBtn.disabled = false;
+            });
+        });
+    }
+});
 </script>

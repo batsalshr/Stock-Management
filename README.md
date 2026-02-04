@@ -1,4 +1,4 @@
-# StockTracker
+# 📈 StockTracker
 
 A modern, dark-themed stock portfolio management system built with Django. Track your NEPSE investments, analyze technical indicators, and get AI-powered insights.
 
@@ -6,7 +6,7 @@ A modern, dark-themed stock portfolio management system built with Django. Track
 
 ---
 
-## Features
+## ✨ Features
 
 ### Portfolio Management
 - **Multi-stock tracking** — Track IPO allotments and market purchases
@@ -41,7 +41,7 @@ A modern, dark-themed stock portfolio management system built with Django. Track
 
 ---
 
-## Quick Start
+## 🚀 Quick Start
 
 ### Prerequisites
 - Python 3.10 or higher
@@ -81,7 +81,7 @@ Open http://127.0.0.1:8000 in your browser.
 
 ---
 
-## Configuration
+## 🔧 Configuration
 
 ### AI Assistant Setup (Groq)
 
@@ -96,6 +96,29 @@ Open http://127.0.0.1:8000 in your browser.
    ```
 3. Users can also add personal API keys in Settings page
 
+### NEPSE Real Data Integration 📊
+
+Fetch real stock data from ShareSansar and Merolagani:
+
+```bash
+# Fetch today's prices for all your stocks
+python manage.py fetch_nepse_data --today
+
+# Fetch complete historical data for a specific stock
+python manage.py fetch_nepse_data --symbol NABIL
+
+# Fetch historical data for ALL stocks in your portfolio
+python manage.py fetch_nepse_data --all-stocks
+
+# Add a new stock and fetch its data
+python manage.py fetch_nepse_data --add NABIL --user demo
+
+# List all available NEPSE symbols
+python manage.py fetch_nepse_data --list
+```
+
+**Note:** Data fetching requires internet access to ShareSansar/Merolagani. Run these commands locally where network is available.
+
 ### Environment Variables
 
 | Variable | Description | Default |
@@ -106,7 +129,7 @@ Open http://127.0.0.1:8000 in your browser.
 
 ---
 
-## Pages & Features
+## 📱 Pages & Features
 
 ### Dashboard (`/`)
 - Portfolio value and today's change
@@ -151,7 +174,7 @@ Open http://127.0.0.1:8000 in your browser.
 
 ---
 
-## Project Structure
+## 🗂️ Project Structure
 
 ```
 stock_portfolio/
@@ -195,7 +218,7 @@ stock_portfolio/
 
 ---
 
-## Data Models
+## 📊 Data Models
 
 ### Stock
 - Symbol, name, type (IPO/Bought/Watchlist)
@@ -219,7 +242,7 @@ stock_portfolio/
 
 ---
 
-## Design System
+## 🎨 Design System
 
 ### Colors
 | Variable | Hex | Usage |
@@ -237,7 +260,7 @@ stock_portfolio/
 
 ---
 
-## Development
+## 🛠️ Development
 
 ### Run Tests
 ```bash
@@ -263,7 +286,7 @@ python manage.py seed_demo_data
 
 ---
 
-## API Endpoints
+## 📝 API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -274,7 +297,7 @@ python manage.py seed_demo_data
 
 ---
 
-## Security Notes
+## 🔒 Security Notes
 
 - Change `SECRET_KEY` in production
 - Set `DEBUG = False` in production
@@ -283,13 +306,13 @@ python manage.py seed_demo_data
 
 ---
 
-## License
+## 📄 License
 
 MIT License — feel free to use for personal or commercial projects.
 
 ---
 
-## Credits
+## 🙏 Credits
 
 - **Django** — Web framework
 - **TradingView Lightweight Charts** — Candlestick charts
@@ -301,7 +324,7 @@ MIT License — feel free to use for personal or commercial projects.
 
 ---
 
-## Future Ideas
+## 💡 Future Ideas
 
 - [ ] Price alerts (notify when stock crosses threshold)
 - [ ] Dividend tracking
@@ -312,3 +335,5 @@ MIT License — feel free to use for personal or commercial projects.
 - [ ] Mobile app (React Native)
 
 ---
+
+Made with ❤️ for Nepali investors
